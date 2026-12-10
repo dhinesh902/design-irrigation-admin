@@ -1,0 +1,578 @@
+/* ==========================================================================
+   Design Irrigation — Global Admin Panel Stylesheet
+   Inspired by modern agricultural SaaS dashboards:
+   - Deep Forest Green sidebar & featured panels (#14532D / #0F3920)
+   - Fresh Green & Lime accents (#22A447 / #B5E951)
+   - Clean Light Gray canvas (#F8FAFC) with crisp rounded white cards
+   ========================================================================== */
+
+:root {
+  /* Brand Colors */
+  --di-primary: #14532d;
+  --di-primary-deep: #0e3a20;
+  --di-primary-hover: #166534;
+  --di-secondary: #22a447;
+  --di-secondary-hover: #1b8a3b;
+  --di-accent-lime: #b5e951;
+  --di-accent-lime-soft: rgba(181, 233, 81, 0.16);
+
+  /* Surfaces & Canvas */
+  --di-bg: #f8fafc;
+  --di-surface: #ffffff;
+  --di-surface-muted: #f1f5f9;
+  --di-border: #e2e8f0;
+  --di-border-soft: #eef2f6;
+
+  /* Text */
+  --di-text-primary: #0f172a;
+  --di-text-secondary: #475569;
+  --di-text-muted: #94a3b8;
+
+  /* Status */
+  --di-success-bg: #ecfdf5;
+  --di-success-text: #15803d;
+  --di-warning-bg: #fffbeb;
+  --di-warning-text: #b45309;
+  --di-info-bg: #eff6ff;
+  --di-info-text: #1d4ed8;
+  --di-danger-bg: #fef2f2;
+  --di-danger-text: #dc2626;
+
+  /* Radii & Shadows */
+  --di-radius-card: 1.35rem;
+  --di-radius-sidebar: 1.5rem;
+  --di-radius-control: 0.75rem;
+  --di-radius-pill: 9999px;
+  --di-shadow-card: 0 2px 16px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
+  --di-shadow-hover: 0 10px 28px -6px rgba(20, 83, 45, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
+  --di-shadow-sidebar: 0 18px 40px -12px rgba(14, 58, 32, 0.35);
+  --di-shadow-modal: 0 24px 60px -12px rgba(15, 23, 42, 0.25);
+
+  /* Typography */
+  --di-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
+  --di-font-body: 'Inter', system-ui, -apple-system, sans-serif;
+}
+
+/* Base Reset inside Tailwind layer compatibility */
+@layer base {
+
+  html,
+  body {
+    background-color: var(--di-bg);
+    color: var(--di-text-primary);
+    font-family: var(--di-font-body);
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+
+  h1,
+  h2,
+  h3,
+  h4,
+  .di-heading {
+    font-family: var(--di-font-sans);
+    letter-spacing: -0.015em;
+  }
+}
+
+/* ==========================================================================
+   Layout Shell
+   ========================================================================== */
+.admin-shell {
+  min-height: 100vh;
+  background-color: var(--di-bg);
+  display: flex;
+  padding: 0;
+}
+
+@media (min-width: 1024px) {
+  .admin-shell {
+    padding: 0.85rem;
+    gap: 1.15rem;
+  }
+}
+
+/* ==========================================================================
+   Sidebar (Matches Dark Forest Green Rounded Container from Reference Image)
+   ========================================================================== */
+.admin-sidebar {
+  background: linear-gradient(180deg, var(--di-primary-deep) 0%, var(--di-primary) 100%);
+  color: #ffffff;
+  border-radius: 0;
+  box-shadow: var(--di-shadow-sidebar);
+  display: flex;
+  flex-direction: column;
+  justify-content: space-between;
+  position: relative;
+  transition: width 260ms cubic-bezier(0.22, 1, 0.36, 1), transform 260ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+@media (min-width: 1024px) {
+  .admin-sidebar {
+    border-radius: var(--di-radius-sidebar);
+    height: calc(100vh - 1.7rem);
+    position: sticky;
+    top: 0.85rem;
+  }
+}
+
+/* Floating circular collapse button on sidebar right edge */
+.admin-sidebar-collapse-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: var(--di-radius-pill);
+  background-color: var(--di-surface);
+  color: var(--di-primary-deep);
+  border: 1px solid var(--di-border);
+  box-shadow: 0 4px 12px rgba(15, 23, 42, 0.14);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  position: absolute;
+  right: -14px;
+  top: 26px;
+  z-index: 20;
+  cursor: pointer;
+  transition: transform 160ms ease, background-color 160ms ease, color 160ms ease;
+}
+
+.admin-sidebar-collapse-btn:hover {
+  background-color: var(--di-accent-lime);
+  color: var(--di-primary-deep);
+  transform: scale(1.06);
+}
+
+.admin-nav-item {
+  display: flex;
+  align-items: center;
+  gap: 0.8rem;
+  width: 100%;
+  padding: 0.7rem 0.95rem;
+  border-radius: 0.85rem;
+  font-size: 0.885rem;
+  font-weight: 500;
+  color: rgba(255, 255, 255, 0.72);
+  transition: all 180ms ease;
+  position: relative;
+  cursor: pointer;
+  border: 1px solid transparent;
+  background: transparent;
+  text-align: left;
+}
+
+.admin-nav-item:hover {
+  color: #ffffff;
+  background-color: rgba(255, 255, 255, 0.08);
+}
+
+.admin-nav-item--active {
+  color: #ffffff;
+  font-weight: 600;
+  background: linear-gradient(90deg, rgba(181, 233, 81, 0.18) 0%, rgba(34, 164, 71, 0.08) 100%);
+  border-color: rgba(181, 233, 81, 0.28);
+}
+
+.admin-nav-item--active .admin-nav-icon {
+  color: var(--di-accent-lime);
+}
+
+.admin-nav-item--active::before {
+  content: '';
+  position: absolute;
+  left: -0.75rem;
+  top: 50%;
+  transform: translateY(-50%);
+  width: 4px;
+  height: 22px;
+  border-radius: 0 4px 4px 0;
+  background-color: var(--di-accent-lime);
+}
+
+/* Bottom Visual Promo Card inside Sidebar */
+.admin-sidebar-promo {
+  position: relative;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  border: 1px solid rgba(255, 255, 255, 0.14);
+  background: linear-gradient(160deg, #1b5e35 0%, #0d331c 100%);
+}
+
+.admin-sidebar-promo-btn {
+  background: rgba(255, 255, 255, 0.22);
+  backdrop-filter: blur(10px);
+  -webkit-backdrop-filter: blur(10px);
+  border: 1px solid rgba(255, 255, 255, 0.35);
+  color: #ffffff;
+  font-weight: 600;
+  font-size: 0.8125rem;
+  border-radius: 0.7rem;
+  padding: 0.5rem 0.75rem;
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.4rem;
+  transition: all 180ms ease;
+  cursor: pointer;
+}
+
+.admin-sidebar-promo-btn:hover {
+  background: var(--di-secondary);
+  border-color: var(--di-secondary);
+}
+
+/* ==========================================================================
+   Top Navbar & Pills
+   ========================================================================== */
+.admin-search-pill {
+  background-color: var(--di-surface);
+  border: 1px solid var(--di-border-soft);
+  border-radius: var(--di-radius-pill);
+  box-shadow: var(--di-shadow-card);
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  padding: 0.55rem 1.05rem;
+  transition: border-color 180ms ease, box-shadow 180ms ease;
+}
+
+.admin-search-pill:focus-within {
+  border-color: var(--di-secondary);
+  box-shadow: 0 0 0 3px rgba(34, 164, 71, 0.12);
+}
+
+.admin-icon-circle {
+  width: 40px;
+  height: 40px;
+  border-radius: var(--di-radius-pill);
+  background-color: var(--di-surface);
+  border: 1px solid var(--di-border-soft);
+  box-shadow: var(--di-shadow-card);
+  color: var(--di-text-secondary);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  transition: all 160ms ease;
+  position: relative;
+}
+
+.admin-icon-circle:hover {
+  color: var(--di-primary);
+  border-color: var(--di-border);
+  transform: translateY(-1px);
+}
+
+.admin-profile-pill {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.25rem 0.35rem 0.25rem 0.45rem;
+  border-radius: var(--di-radius-pill);
+  background-color: var(--di-surface);
+  border: 1px solid var(--di-border-soft);
+  box-shadow: var(--di-shadow-card);
+  cursor: pointer;
+  transition: all 160ms ease;
+}
+
+.admin-profile-pill:hover {
+  border-color: var(--di-border);
+}
+
+.admin-profile-chevron {
+  width: 26px;
+  height: 26px;
+  border-radius: var(--di-radius-pill);
+  background-color: var(--di-accent-lime);
+  color: var(--di-primary-deep);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+}
+
+/* ==========================================================================
+   Cards & Featured Surfaces
+   ========================================================================== */
+.admin-card {
+  background-color: var(--di-surface);
+  border: 1px solid var(--di-border-soft);
+  border-radius: var(--di-radius-card);
+  box-shadow: var(--di-shadow-card);
+  transition: box-shadow 200ms ease, transform 200ms ease;
+}
+
+.admin-card--interactive:hover {
+  box-shadow: var(--di-shadow-hover);
+  transform: translateY(-2px);
+}
+
+/* Featured Dark Forest Green Footer Card (Matches reference bottom-right card) */
+.admin-card-featured {
+  background-color: var(--di-primary-deep);
+  color: #ffffff;
+  border-radius: var(--di-radius-card);
+  overflow: hidden;
+  box-shadow: var(--di-shadow-card);
+  display: flex;
+  flex-direction: column;
+}
+
+/* ==========================================================================
+   Buttons
+   ========================================================================== */
+.admin-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.45rem;
+  font-weight: 600;
+  font-size: 0.875rem;
+  padding: 0.575rem 1.05rem;
+  border-radius: var(--di-radius-control);
+  cursor: pointer;
+  transition: all 160ms ease;
+  border: 1px solid transparent;
+  white-space: nowrap;
+}
+
+.admin-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.admin-btn-primary {
+  background-color: var(--di-primary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(20, 83, 45, 0.28);
+}
+
+.admin-btn-primary:hover:not(:disabled) {
+  background-color: var(--di-primary-hover);
+  transform: translateY(-1px);
+}
+
+.admin-btn-secondary {
+  background-color: var(--di-secondary);
+  color: #ffffff;
+  box-shadow: 0 4px 12px -2px rgba(34, 164, 71, 0.28);
+}
+
+.admin-btn-secondary:hover:not(:disabled) {
+  background-color: var(--di-secondary-hover);
+  transform: translateY(-1px);
+}
+
+.admin-btn-outline {
+  background-color: var(--di-surface);
+  color: var(--di-text-primary);
+  border-color: var(--di-border);
+}
+
+.admin-btn-outline:hover:not(:disabled) {
+  background-color: var(--di-surface-muted);
+  border-color: #cbd5e1;
+}
+
+.admin-btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.admin-btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+/* ==========================================================================
+   Form Controls
+   ========================================================================== */
+.admin-label {
+  display: block;
+  font-size: 0.8125rem;
+  font-weight: 600;
+  color: var(--di-text-secondary);
+  margin-bottom: 0.375rem;
+}
+
+.admin-input,
+.admin-select,
+.admin-textarea {
+  width: 100%;
+  background-color: var(--di-surface);
+  border: 1px solid var(--di-border);
+  border-radius: var(--di-radius-control);
+  padding: 0.575rem 0.85rem;
+  font-size: 0.875rem;
+  color: var(--di-text-primary);
+  transition: border-color 160ms ease, box-shadow 160ms ease;
+  outline: none;
+}
+
+.admin-input:focus,
+.admin-select:focus,
+.admin-textarea:focus {
+  border-color: var(--di-secondary);
+  box-shadow: 0 0 0 3px rgba(34, 164, 71, 0.14);
+}
+
+.admin-input--error {
+  border-color: #ef4444;
+}
+
+.admin-input--error:focus {
+  box-shadow: 0 0 0 3px rgba(239, 68, 68, 0.14);
+}
+
+/* ==========================================================================
+   Tables & Badges
+   ========================================================================== */
+.admin-table-wrap {
+  width: 100%;
+  overflow-x: auto;
+}
+
+.admin-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  text-align: left;
+}
+
+.admin-table thead th {
+  background-color: #f8fafc;
+  color: var(--di-text-secondary);
+  font-size: 0.75rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  letter-spacing: 0.04em;
+  padding: 0.85rem 1rem;
+  border-bottom: 1px solid var(--di-border);
+  white-space: nowrap;
+}
+
+.admin-table tbody td {
+  padding: 0.9rem 1rem;
+  border-bottom: 1px solid var(--di-border-soft);
+  font-size: 0.875rem;
+  color: var(--di-text-primary);
+  vertical-align: middle;
+}
+
+.admin-table tbody tr:last-child td {
+  border-bottom: none;
+}
+
+.admin-table tbody tr {
+  transition: background-color 140ms ease;
+}
+
+.admin-table tbody tr:hover {
+  background-color: #f8fafc;
+}
+
+.admin-badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.25rem 0.65rem;
+  border-radius: var(--di-radius-pill);
+  font-size: 0.75rem;
+  font-weight: 600;
+  line-height: 1.25;
+  white-space: nowrap;
+}
+
+.admin-badge-success {
+  background-color: var(--di-success-bg);
+  color: var(--di-success-text);
+}
+
+.admin-badge-warning {
+  background-color: var(--di-warning-bg);
+  color: var(--di-warning-text);
+}
+
+.admin-badge-info {
+  background-color: var(--di-info-bg);
+  color: var(--di-info-text);
+}
+
+.admin-badge-danger {
+  background-color: var(--di-danger-bg);
+  color: var(--di-danger-text);
+}
+
+.admin-badge-neutral {
+  background-color: #f1f5f9;
+  color: #475569;
+}
+
+/* ==========================================================================
+   Modal & Toast Animations
+   ========================================================================== */
+@keyframes diFadeIn {
+  from {
+    opacity: 0;
+  }
+
+  to {
+    opacity: 1;
+  }
+}
+
+@keyframes diSlideUp {
+  from {
+    opacity: 0;
+    transform: translateY(10px) scale(0.985);
+  }
+
+  to {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+}
+
+.admin-modal-backdrop {
+  position: fixed;
+  inset: 0;
+  background-color: rgba(15, 23, 42, 0.45);
+  backdrop-filter: blur(4px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+  z-index: 50;
+  animation: diFadeIn 160ms ease-out;
+}
+
+.admin-modal {
+  background-color: var(--di-surface);
+  border-radius: var(--di-radius-card);
+  box-shadow: var(--di-shadow-modal);
+  border: 1px solid var(--di-border-soft);
+  width: 100%;
+  max-height: 90vh;
+  display: flex;
+  flex-direction: column;
+  overflow: hidden;
+  animation: diSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
+
+/* Custom sleek scrollbars */
+::-webkit-scrollbar {
+  width: 6px;
+  height: 6px;
+}
+
+::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+::-webkit-scrollbar-thumb {
+  background: #cbd5e1;
+  border-radius: 9999px;
+}
+
+::-webkit-scrollbar-thumb:hover {
+  background: #94a3b8;
+}
