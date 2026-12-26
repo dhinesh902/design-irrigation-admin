@@ -5,6 +5,8 @@ export default function ImageUpload({
   label = 'Upload Image',
   value,
   onChange,
+  onFileSelect,
+  onRemoveIndex,
   multiple = false,
   error,
   hint = 'PNG, JPG, WebP or SVG up to 5MB',
@@ -25,8 +27,10 @@ export default function ImageUpload({
     if (multiple) {
       const current = Array.isArray(value) ? value : [];
       onChange([...current, ...results.map((r) => r.url)]);
+      onFileSelect?.(files);
     } else {
       onChange(results[0].url);
+      onFileSelect?.(files[0]);
     }
   };
 
@@ -46,7 +50,7 @@ export default function ImageUpload({
         className={`border-2 border-dashed rounded-2xl p-5 text-center cursor-pointer transition-all ${
           error
             ? 'border-red-300 bg-red-50/40 hover:border-red-400'
-            : 'border-slate-200 bg-slate-50/60 hover:border-[#22A447] hover:bg-emerald-50/30'
+            : 'border-slate-200 bg-slate-50/60 hover:border-[#269A91] hover:bg-[#E8F5F1]/60'
         }`}
       >
         <input
@@ -60,7 +64,7 @@ export default function ImageUpload({
             e.target.value = '';
           }}
         />
-        <div className="w-11 h-11 rounded-2xl bg-emerald-100/80 text-[#14532D] flex items-center justify-center mx-auto mb-2.5">
+        <div className="w-11 h-11 rounded-2xl bg-[#E8F5F1] text-[#123C46] flex items-center justify-center mx-auto mb-2.5">
           <UploadCloud className="w-5 h-5" />
         </div>
         <p className="text-sm font-semibold text-slate-800">
@@ -87,8 +91,10 @@ export default function ImageUpload({
                   e.stopPropagation();
                   if (multiple) {
                     onChange(previews.filter((_, idx) => idx !== index));
+                    onRemoveIndex?.(index);
                   } else {
                     onChange('');
+                    onFileSelect?.(null);
                   }
                 }}
                 className="absolute top-2 right-2 w-7 h-7 rounded-full bg-slate-900/75 text-white flex items-center justify-center opacity-90 hover:bg-red-600 transition-colors cursor-pointer"

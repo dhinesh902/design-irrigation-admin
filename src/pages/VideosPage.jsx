@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import React, { useState, useEffect, useCallback } from 'react';
 import {
   Plus,
   Search,
@@ -7,50 +7,100 @@ import {
   Trash2,
   Video as VideoIcon,
   ExternalLink,
+  ArrowLeft,
+  RefreshCw,
+  Loader2,
 } from 'lucide-react';
 import Modal from '../components/ui/Modal';
 import ConfirmDialog from '../components/ui/ConfirmDialog';
 import Pagination from '../components/ui/Pagination';
 import EmptyState from '../components/ui/EmptyState';
+import LoadingSkeleton from '../components/ui/LoadingSkeleton';
 import { useToast } from '../components/ui/ToastProvider';
+import { apiService } from '../api/api_service';
 
-const PAGE_SIZE = 6;
+const PAGE_SIZE = 10;
 
 const extractYouTubeId = (url = '') => {
+  if (typeof url !== 'string') return null;
   const match = url.match(
     /(?:youtube\.com\/(?:watch\?v=|embed\/|shorts\/)|youtu\.be\/)([A-Za-z0-9_-]{11})/
   );
   return match ? match[1] : null;
 };
 
+const normalizeVideo = (item) => {
+  const videourl = String(item.videourl ?? item.videoUrl ?? '');
+  const ytId = extractYouTubeId(videourl);
+  return {
+    id: item.id,
+    videoname: String(item.videoname ?? ''),
+    videourl,
+    thumbnail: ytId ? `https://img.youtube.com/vi/${ytId}/hqdefault.jpg` : '',
+    createdAt: String(item.createdat ?? item.createdAt ?? '').slice(0, 10),
+    updatedAt: String(item.updatedat ?? item.updatedAt ?? '').slice(0, 10),
+  };
+};
+
 const EMPTY_VIDEO = {
-  customerName: '',
-  company: '',
-  videoUrl: '',
-  thumbnail: '',
-  description: '',
+  videoname: '',
+  videourl: '',
 };
 
 export default function VideosPage({
-  videos,
-  onAddVideo,
-  onUpdateVideo,
-  onDeleteVideo,
+  onSyncVideos,
   globalSearch,
   triggerOpenNew,
   onClearTrigger,
 }) {
   const { addToast } = useToast();
+  const [items, setItems] = useState([]);
+  const [totalItems, setTotalItems] = useState(0);
+
   const [search, setSearch] = useState('');
   const [currentPage, setCurrentPage] = useState(1);
+  const [loading, setLoading] = useState(true);
+  const [submitting, setSubmitting] = useState(false);
 
-  const [modalOpen, setModalOpen] = useState(false);
+  const [viewMode, setViewMode] = useState('list'); // 'list' | 'form'
   const [editingItem, setEditingItem] = useState(null);
   const [playingItem, setPlayingItem] = useState(null);
   const [deleteTarget, setDeleteTarget] = useState(null);
 
   const [form, setForm] = useState(EMPTY_VIDEO);
   const [errors, setErrors] = useState({});
+
+  const effectiveSearch = (search || globalSearch || '').trim();
+
+  const fetchVideos = useCallback(async () => {
+    setLoading(true);
+    try {
+      const res = await apiService.getVideoTestimonials({
+        page: currentPage,
+        limit: PAGE_SIZE,
+        search: effectiveSearch,
+      });
+      const list = Array.isArray(res?.data) ? res.data.map(normalizeVideo) : [];
+      setItems(list);
+      setTotalItems(res?.meta?.totalitems ?? list.length);
+      onSyncVideos?.(list);
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Failed to Load Videos',
+        message: err?.message || 'Unable to fetch video testimonials from server.',
+      });
+    } finally {
+      setLoading(false);
+    }
+  }, [currentPage, effectiveSearch, addToast, onSyncVideos]);
+
+  useEffect(() => {
+    const timer = setTimeout(() => {
+      fetchVideos();
+    }, effectiveSearch ? 250 : 0);
+    return () => clearTimeout(timer);
+  }, [fetchVideos, effectiveSearch]);
 
   useEffect(() => {
     if (triggerOpenNew) {
@@ -63,87 +113,217 @@ export default function VideosPage({
     setCurrentPage(1);
   }, [search, globalSearch]);
 
-  const effectiveSearch = (search || globalSearch || '').trim().toLowerCase();
-
-  const filtered = useMemo(() => {
-    return videos.filter(
-      (v) =>
-        !effectiveSearch ||
-        v.customerName.toLowerCase().includes(effectiveSearch) ||
-        v.company.toLowerCase().includes(effectiveSearch) ||
-        v.description.toLowerCase().includes(effectiveSearch)
-    );
-  }, [videos, effectiveSearch]);
-
-  const paginated = filtered.slice((currentPage - 1) * PAGE_SIZE, currentPage * PAGE_SIZE);
-
   const openCreate = () => {
     setEditingItem(null);
     setForm(EMPTY_VIDEO);
     setErrors({});
-    setModalOpen(true);
+    setViewMode('form');
   };
 
   const openEdit = (item) => {
     setEditingItem(item);
     setForm({
-      customerName: item.customerName,
-      company: item.company,
-      videoUrl: item.videoUrl,
-      thumbnail: item.thumbnail,
-      description: item.description,
+      videoname: item.videoname,
+      videourl: item.videourl,
     });
     setErrors({});
-    setModalOpen(true);
+    setViewMode('form');
+  };
+
+  const closeForm = () => {
+    if (submitting) return;
+    setViewMode('list');
+    setEditingItem(null);
   };
 
   const validate = () => {
     const next = {};
-    if (!form.customerName.trim()) next.customerName = 'Customer name is required';
-    if (!form.company.trim()) next.company = 'Designation / Company name is required';
-    if (!form.videoUrl.trim() || !/^https?:\/\/.+/i.test(form.videoUrl)) {
-      next.videoUrl = 'Enter a valid YouTube or video URL (https://...)';
+    if (!form.videoname.trim()) next.videoname = 'Video name / title is required';
+    if (!form.videourl.trim() || !/^https?:\/\/.+/i.test(form.videourl)) {
+      next.videourl = 'Enter a valid YouTube or video URL (https://...)';
     }
-    if (!form.description.trim()) next.description = 'Testimonial description is required';
     setErrors(next);
     return Object.keys(next).length === 0;
   };
 
-  const ytPreviewId = extractYouTubeId(form.videoUrl);
-  const resolvedThumbnail =
-    form.thumbnail.trim() ||
-    (ytPreviewId ? `https://img.youtube.com/vi/${ytPreviewId}/hqdefault.jpg` : '');
+  const ytPreviewId = extractYouTubeId(form.videourl);
+  const resolvedThumbnail = ytPreviewId
+    ? `https://img.youtube.com/vi/${ytPreviewId}/hqdefault.jpg`
+    : '';
 
-  const handleSave = (e) => {
+  const handleSave = async (e) => {
     e.preventDefault();
     if (!validate()) return;
 
-    const payload = {
-      ...form,
-      thumbnail: resolvedThumbnail || videos[0]?.thumbnail || '',
-    };
+    setSubmitting(true);
+    try {
+      if (editingItem) {
+        const res = await apiService.updateVideoTestimonial({
+          id: editingItem.id,
+          videourl: form.videourl.trim(),
+          videoname: form.videoname.trim(),
+        });
+        addToast({
+          type: 'success',
+          title: 'Video Updated',
+          message: res?.message || `"${form.videoname}" updated successfully.`,
+        });
+      } else {
+        const res = await apiService.addVideoTestimonial({
+          videourl: form.videourl.trim(),
+          videoname: form.videoname.trim(),
+        });
+        addToast({
+          type: 'success',
+          title: 'Video Added',
+          message: res?.message || `"${form.videoname}" published successfully.`,
+        });
+      }
+      setViewMode('list');
+      setEditingItem(null);
+      await fetchVideos();
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: editingItem ? 'Update Failed' : 'Create Failed',
+        message: err?.message || 'Unable to save video testimonial.',
+      });
+    } finally {
+      setSubmitting(false);
+    }
+  };
 
-    if (editingItem) {
-      onUpdateVideo({ ...editingItem, ...payload });
+  const handleDeleteConfirm = async () => {
+    if (!deleteTarget) return;
+    try {
+      const res = await apiService.deleteVideoTestimonial(deleteTarget.id);
       addToast({
         type: 'success',
-        title: 'Testimonial Updated',
-        message: `Video testimonial from ${form.customerName} updated.`,
+        title: 'Video Deleted',
+        message: res?.message || `"${deleteTarget.videoname}" has been removed.`,
       });
-    } else {
-      onAddVideo({
-        ...payload,
-        id: `vid-${Date.now()}`,
-        createdAt: new Date().toISOString().slice(0, 10),
-      });
+      await fetchVideos();
+    } catch (err) {
       addToast({
-        type: 'success',
-        title: 'Testimonial Added',
-        message: `Video testimonial from ${form.customerName} published.`,
+        type: 'error',
+        title: 'Delete Failed',
+        message: err?.message || 'Unable to delete video testimonial.',
       });
     }
-    setModalOpen(false);
   };
+
+  // PAGE-WISE ADD / EDIT FORM VIEW
+  if (viewMode === 'form') {
+    return (
+      <div className="space-y-6">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
+          <div className="flex items-start gap-3">
+            <button
+              type="button"
+              onClick={closeForm}
+              disabled={submitting}
+              className="mt-0.5 w-9 h-9 rounded-xl border border-slate-200 bg-white text-slate-600 hover:text-[#123C46] hover:bg-[#E8F5F1] flex items-center justify-center transition-colors cursor-pointer shrink-0"
+              title="Back to Video Testimonials"
+            >
+              <ArrowLeft className="w-4 h-4" />
+            </button>
+            <div>
+              <h1 className="text-2xl font-extrabold text-slate-900">
+                {editingItem ? 'Edit Video Testimonial' : 'Add Video Testimonial'}
+              </h1>
+              <p className="text-sm text-slate-500 mt-0.5">
+                Provide a YouTube or video URL along with the testimonial title.
+              </p>
+            </div>
+          </div>
+
+          <button
+            type="button"
+            disabled={submitting}
+            onClick={closeForm}
+            className="admin-btn admin-btn-outline self-start sm:self-auto"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Testimonials
+          </button>
+        </div>
+
+        <div className="admin-card p-6">
+          <form onSubmit={handleSave} className="space-y-5 max-w-3xl">
+            <div>
+              <label className="admin-label">Video Name / Title *</label>
+              <input
+                type="text"
+                value={form.videoname}
+                onChange={(e) => {
+                  setForm((p) => ({ ...p, videoname: e.target.value }));
+                  setErrors((p) => ({ ...p, videoname: '' }));
+                }}
+                placeholder="e.g., Greenfield Golf Course Client Review"
+                className={`admin-input ${errors.videoname ? 'admin-input--error' : ''}`}
+              />
+              {errors.videoname && (
+                <p className="text-xs text-red-600 mt-1">{errors.videoname}</p>
+              )}
+            </div>
+
+            <div>
+              <label className="admin-label">YouTube or Video URL *</label>
+              <input
+                type="url"
+                value={form.videourl}
+                onChange={(e) => {
+                  setForm((p) => ({ ...p, videourl: e.target.value }));
+                  setErrors((p) => ({ ...p, videourl: '' }));
+                }}
+                placeholder="https://www.youtube.com/watch?v=..."
+                className={`admin-input ${errors.videourl ? 'admin-input--error' : ''}`}
+              />
+              {errors.videourl && (
+                <p className="text-xs text-red-600 mt-1">{errors.videourl}</p>
+              )}
+            </div>
+
+            {resolvedThumbnail && (
+              <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50 max-w-md">
+                <div className="px-3 py-1.5 bg-slate-100 text-[11px] font-semibold text-slate-600">
+                  Video Thumbnail Preview
+                </div>
+                <img
+                  src={resolvedThumbnail}
+                  alt="Video thumbnail preview"
+                  className="w-full h-44 object-cover"
+                />
+              </div>
+            )}
+
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+              <button
+                type="button"
+                disabled={submitting}
+                onClick={closeForm}
+                className="admin-btn admin-btn-outline"
+              >
+                Cancel
+              </button>
+              <button type="submit" disabled={submitting} className="admin-btn admin-btn-primary">
+                {submitting ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    {editingItem ? 'Updating...' : 'Adding...'}
+                  </>
+                ) : editingItem ? (
+                  'Save Changes'
+                ) : (
+                  'Add Testimonial'
+                )}
+              </button>
+            </div>
+          </form>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-6">
@@ -156,10 +336,22 @@ export default function VideosPage({
           </p>
         </div>
 
-        <button type="button" onClick={openCreate} className="admin-btn admin-btn-primary">
-          <Plus className="w-4 h-4" />
-          Add Testimonial
-        </button>
+        <div className="flex items-center gap-2.5">
+          <button
+            type="button"
+            onClick={fetchVideos}
+            disabled={loading}
+            className="admin-btn admin-btn-outline"
+            title="Refresh video testimonials"
+          >
+            <RefreshCw className={`w-4 h-4 ${loading ? 'animate-spin' : ''}`} />
+            Refresh
+          </button>
+          <button type="button" onClick={openCreate} className="admin-btn admin-btn-primary">
+            <Plus className="w-4 h-4" />
+            Add Testimonial
+          </button>
+        </div>
       </div>
 
       {/* Search Bar */}
@@ -170,18 +362,20 @@ export default function VideosPage({
             type="text"
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            placeholder="Search by customer name, farm/company, or quote..."
+            placeholder="Search by video name or URL..."
             className="admin-input pl-10"
           />
         </div>
         <span className="text-xs font-semibold text-slate-500 hidden sm:inline">
-          {filtered.length} testimonials
+          {totalItems} testimonials
         </span>
       </div>
 
-      {/* Video Cards Grid */}
-      {paginated.length === 0 ? (
-        <div className="admin-card">
+      {/* Datatable */}
+      <div className="admin-card overflow-hidden">
+        {loading ? (
+          <LoadingSkeleton rows={5} />
+        ) : items.length === 0 ? (
           <EmptyState
             icon={VideoIcon}
             title="No video testimonials found"
@@ -193,237 +387,141 @@ export default function VideosPage({
               </button>
             }
           />
-        </div>
-      ) : (
-        <div className="space-y-5">
-          <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 gap-5">
-            {paginated.map((vid) => (
-              <div
-                key={vid.id}
-                className="admin-card admin-card--interactive overflow-hidden flex flex-col"
-              >
-                {/* Thumbnail with Play Button Overlay */}
-                <div
-                  onClick={() => setPlayingItem(vid)}
-                  className="relative h-48 bg-slate-900 cursor-pointer group overflow-hidden"
-                >
-                  <img
-                    src={vid.thumbnail}
-                    alt={vid.customerName}
-                    className="w-full h-full object-cover opacity-90 group-hover:scale-105 transition-transform duration-300"
-                  />
-                  <div className="absolute inset-0 bg-slate-900/35 group-hover:bg-slate-900/50 transition-colors flex items-center justify-center">
-                    <div className="w-14 h-14 rounded-full bg-[#22A447] text-white flex items-center justify-center shadow-xl group-hover:scale-110 transition-transform">
-                      <Play className="w-6 h-6 fill-white ml-0.5" />
-                    </div>
-                  </div>
-                  <span className="absolute bottom-3 right-3 px-2.5 py-1 rounded-full bg-slate-900/75 text-white text-[10px] font-semibold">
-                    Click to Preview
-                  </span>
-                </div>
+        ) : (
+          <div className="p-5 pt-2">
+            <div className="admin-table-wrap">
+              <table className="admin-table">
+                <thead>
+                  <tr>
+                    <th className="w-16">S.No</th>
+                    <th>Actions</th>
+                    <th>Video Testimonial</th>
+                    <th>Video URL</th>
+                    <th>Created</th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {items.map((vid, idx) => {
+                    const sNo = (currentPage - 1) * PAGE_SIZE + idx + 1;
+                    return (
+                      <tr key={vid.id}>
+                        <td className="font-semibold text-slate-500">{sNo}</td>
+                        <td>
+                          <div className="flex items-center gap-1">
+                            <button
+                              type="button"
+                              onClick={() => setPlayingItem(vid)}
+                              className="p-2 rounded-xl text-slate-500 hover:text-[#269A91] hover:bg-[#E8F5F1] transition-colors cursor-pointer"
+                              title="Play video preview"
+                            >
+                              <Play className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => openEdit(vid)}
+                              className="p-2 rounded-xl text-slate-500 hover:text-[#123C46] hover:bg-[#E8F5F1] transition-colors cursor-pointer"
+                              title="Edit testimonial"
+                            >
+                              <Pencil className="w-4 h-4" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() => setDeleteTarget(vid)}
+                              className="p-2 rounded-xl text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
+                              title="Delete testimonial"
+                            >
+                              <Trash2 className="w-4 h-4" />
+                            </button>
+                          </div>
+                        </td>
+                        <td>
+                          <div className="flex items-center gap-3.5">
+                            <div
+                              onClick={() => setPlayingItem(vid)}
+                              className="relative w-20 h-12 rounded-xl overflow-hidden bg-slate-900 border border-slate-100 shrink-0 cursor-pointer group"
+                            >
+                              {vid.thumbnail ? (
+                                <img
+                                  src={vid.thumbnail}
+                                  alt={vid.videoname}
+                                  className="w-full h-full object-cover opacity-90"
+                                />
+                              ) : (
+                                <div className="w-full h-full flex items-center justify-center text-white/70">
+                                  <VideoIcon className="w-5 h-5" />
+                                </div>
+                              )}
+                              <div className="absolute inset-0 bg-slate-900/35 flex items-center justify-center">
+                                <Play className="w-4 h-4 text-white fill-white" />
+                              </div>
+                            </div>
+                            <div className="min-w-0">
+                              <p className="font-bold text-slate-900 truncate max-w-[260px]">
+                                {vid.videoname}
+                              </p>
+                              <p className="text-[11px] text-slate-400">ID: {vid.id}</p>
+                            </div>
+                          </div>
+                        </td>
+                        <td>
+                          <a
+                            href={vid.videourl}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="text-xs font-semibold text-[#176B70] hover:text-[#123C46] inline-flex items-center gap-1 max-w-[260px] truncate"
+                          >
+                            <span className="truncate">{vid.videourl}</span>
+                            <ExternalLink className="w-3 h-3 shrink-0" />
+                          </a>
+                        </td>
+                        <td className="text-xs text-slate-500 whitespace-nowrap">
+                          {vid.createdAt || '-'}
+                        </td>
+                      </tr>
+                    );
+                  })}
+                </tbody>
+              </table>
+            </div>
 
-                {/* Details */}
-                <div className="p-5 flex-1 flex flex-col justify-between">
-                  <div>
-                    <h3 className="text-base font-bold text-slate-900">{vid.customerName}</h3>
-                    <p className="text-xs font-semibold text-[#22A447] mt-0.5">{vid.company}</p>
-                    <p className="text-xs text-slate-600 mt-3 leading-relaxed line-clamp-3">
-                      "{vid.description}"
-                    </p>
-                  </div>
-
-                  <div className="mt-4 pt-3 border-t border-slate-100 flex items-center justify-between">
-                    <a
-                      href={vid.videoUrl}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="text-xs font-semibold text-slate-500 hover:text-[#14532D] inline-flex items-center gap-1"
-                    >
-                      Source Link <ExternalLink className="w-3 h-3" />
-                    </a>
-
-                    <div className="flex items-center gap-1">
-                      <button
-                        type="button"
-                        onClick={() => openEdit(vid)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-[#14532D] hover:bg-emerald-50 transition-colors cursor-pointer"
-                        title="Edit testimonial"
-                      >
-                        <Pencil className="w-4 h-4" />
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => setDeleteTarget(vid)}
-                        className="p-1.5 rounded-lg text-slate-500 hover:text-red-600 hover:bg-red-50 transition-colors cursor-pointer"
-                        title="Delete testimonial"
-                      >
-                        <Trash2 className="w-4 h-4" />
-                      </button>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            ))}
-          </div>
-
-          <div className="admin-card px-5 pb-4">
             <Pagination
               currentPage={currentPage}
-              totalItems={filtered.length}
+              totalItems={totalItems}
               pageSize={PAGE_SIZE}
               onPageChange={setCurrentPage}
             />
           </div>
-        </div>
-      )}
-
-      {/* Add / Edit Video Modal */}
-      <Modal
-        isOpen={modalOpen}
-        onClose={() => setModalOpen(false)}
-        title={editingItem ? 'Edit Video Testimonial' : 'Add Video Testimonial'}
-        subtitle="Provide a YouTube or video URL along with customer details."
-        size="md"
-        footer={
-          <>
-            <button
-              type="button"
-              onClick={() => setModalOpen(false)}
-              className="admin-btn admin-btn-outline"
-            >
-              Cancel
-            </button>
-            <button type="submit" form="video-form" className="admin-btn admin-btn-primary">
-              {editingItem ? 'Save Changes' : 'Add Testimonial'}
-            </button>
-          </>
-        }
-      >
-        <form id="video-form" onSubmit={handleSave} className="space-y-4">
-          <div>
-            <label className="admin-label">YouTube or Video URL *</label>
-            <input
-              type="url"
-              value={form.videoUrl}
-              onChange={(e) => {
-                setForm((p) => ({ ...p, videoUrl: e.target.value }));
-                setErrors((p) => ({ ...p, videoUrl: '' }));
-              }}
-              placeholder="https://www.youtube.com/watch?v=..."
-              className={`admin-input ${errors.videoUrl ? 'admin-input--error' : ''}`}
-            />
-            {errors.videoUrl && <p className="text-xs text-red-600 mt-1">{errors.videoUrl}</p>}
-          </div>
-
-          {/* Live Thumbnail Preview */}
-          {resolvedThumbnail && (
-            <div className="rounded-xl overflow-hidden border border-slate-200 bg-slate-50">
-              <div className="px-3 py-1.5 bg-slate-100 text-[11px] font-semibold text-slate-600">
-                Video Thumbnail Preview
-              </div>
-              <img
-                src={resolvedThumbnail}
-                alt="Video thumbnail preview"
-                className="w-full h-40 object-cover"
-              />
-            </div>
-          )}
-
-          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-            <div>
-              <label className="admin-label">Customer Name *</label>
-              <input
-                type="text"
-                value={form.customerName}
-                onChange={(e) => {
-                  setForm((p) => ({ ...p, customerName: e.target.value }));
-                  setErrors((p) => ({ ...p, customerName: '' }));
-                }}
-                placeholder="e.g., Rajeshwar Naidu"
-                className={`admin-input ${errors.customerName ? 'admin-input--error' : ''}`}
-              />
-              {errors.customerName && (
-                <p className="text-xs text-red-600 mt-1">{errors.customerName}</p>
-              )}
-            </div>
-
-            <div>
-              <label className="admin-label">Designation / Company *</label>
-              <input
-                type="text"
-                value={form.company}
-                onChange={(e) => {
-                  setForm((p) => ({ ...p, company: e.target.value }));
-                  setErrors((p) => ({ ...p, company: '' }));
-                }}
-                placeholder="e.g., MD, GreenHorizon Farms"
-                className={`admin-input ${errors.company ? 'admin-input--error' : ''}`}
-              />
-              {errors.company && <p className="text-xs text-red-600 mt-1">{errors.company}</p>}
-            </div>
-          </div>
-
-          <div>
-            <label className="admin-label">Custom Thumbnail URL (Optional)</label>
-            <input
-              type="text"
-              value={form.thumbnail}
-              onChange={(e) => setForm((p) => ({ ...p, thumbnail: e.target.value }))}
-              placeholder="Auto-detected for YouTube links or paste custom image URL"
-              className="admin-input"
-            />
-          </div>
-
-          <div>
-            <label className="admin-label">Testimonial Description *</label>
-            <textarea
-              rows={3}
-              value={form.description}
-              onChange={(e) => {
-                setForm((p) => ({ ...p, description: e.target.value }));
-                setErrors((p) => ({ ...p, description: '' }));
-              }}
-              placeholder="Customer experience with Design Irrigation products..."
-              className={`admin-textarea ${errors.description ? 'admin-input--error' : ''}`}
-            />
-            {errors.description && (
-              <p className="text-xs text-red-600 mt-1">{errors.description}</p>
-            )}
-          </div>
-        </form>
-      </Modal>
+        )}
+      </div>
 
       {/* Embedded Video Player Modal */}
       <Modal
         isOpen={Boolean(playingItem)}
         onClose={() => setPlayingItem(null)}
-        title={playingItem?.customerName || 'Video Preview'}
-        subtitle={playingItem?.company}
+        title={playingItem?.videoname || 'Video Preview'}
+        subtitle={playingItem?.createdAt ? `Added ${playingItem.createdAt}` : undefined}
         size="lg"
       >
         {playingItem && (
           <div className="space-y-4">
             <div className="aspect-video rounded-2xl overflow-hidden bg-slate-950 border border-slate-200">
-              {extractYouTubeId(playingItem.videoUrl) ? (
+              {extractYouTubeId(playingItem.videourl) ? (
                 <iframe
                   className="w-full h-full"
-                  src={`https://www.youtube.com/embed/${extractYouTubeId(playingItem.videoUrl)}`}
-                  title={playingItem.customerName}
+                  src={`https://www.youtube.com/embed/${extractYouTubeId(playingItem.videourl)}`}
+                  title={playingItem.videoname}
                   allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
                   allowFullScreen
                 />
               ) : (
                 <video
-                  src={playingItem.videoUrl}
+                  src={playingItem.videourl}
                   controls
                   poster={playingItem.thumbnail}
                   className="w-full h-full"
                 />
               )}
             </div>
-            <p className="text-sm text-slate-700 leading-relaxed bg-slate-50 p-4 rounded-xl border border-slate-100">
-              "{playingItem.description}"
-            </p>
           </div>
         )}
       </Modal>
@@ -433,15 +531,8 @@ export default function VideosPage({
         isOpen={Boolean(deleteTarget)}
         onClose={() => setDeleteTarget(null)}
         title="Delete Video Testimonial"
-        message={`Are you sure you want to delete the testimonial from "${deleteTarget?.customerName}"?`}
-        onConfirm={() => {
-          onDeleteVideo(deleteTarget.id);
-          addToast({
-            type: 'success',
-            title: 'Testimonial Deleted',
-            message: `Video testimonial from ${deleteTarget.customerName} removed.`,
-          });
-        }}
+        message={`Are you sure you want to delete "${deleteTarget?.videoname}"?`}
+        onConfirm={handleDeleteConfirm}
       />
     </div>
   );

@@ -1,16 +1,18 @@
-import React from 'react';
+import React, { useState, useEffect } from 'react';
 import {
   LayoutDashboard,
   FolderKanban,
   Package,
+  Layers,
   Images,
   Video,
   MessageSquareText,
+  BookOpen,
+  ClipboardList,
   Settings,
-  Droplets,
   ChevronLeft,
   ChevronRight,
-  Plus,
+  ChevronDown,
   LogOut,
   X,
 } from 'lucide-react';
@@ -19,11 +21,40 @@ export const NAV_ITEMS = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard },
   { id: 'categories', label: 'Categories', icon: FolderKanban },
   { id: 'products', label: 'Products', icon: Package },
+  {
+    id: 'applications-group',
+    label: 'Applications',
+    icon: Layers,
+    children: [
+      { id: 'applications', label: 'Application' },
+      { id: 'application-products', label: 'Assign Application Products' },
+    ],
+  },
   { id: 'gallery', label: 'Gallery', icon: Images },
+  { id: 'blogs', label: 'Blogs', icon: BookOpen },
   { id: 'videos', label: 'Video Testimonials', icon: Video },
+  { id: 'quotes', label: 'Quotes', icon: ClipboardList },
   { id: 'enquiries', label: 'Contact Enquiries', icon: MessageSquareText },
   { id: 'settings', label: 'Settings', icon: Settings },
 ];
+
+export function getBreadcrumbTrail(activeTab) {
+  for (const item of NAV_ITEMS) {
+    if (item.id === activeTab) {
+      return [{ label: item.label, tab: item.id }];
+    }
+    if (item.children) {
+      const child = item.children.find((c) => c.id === activeTab);
+      if (child) {
+        return [
+          { label: item.label, tab: item.children[0].id },
+          { label: child.label, tab: child.id },
+        ];
+      }
+    }
+  }
+  return [{ label: NAV_ITEMS[0].label, tab: NAV_ITEMS[0].id }];
+}
 
 export default function Sidebar({
   activeTab,
@@ -33,10 +64,26 @@ export default function Sidebar({
   mobileOpen,
   onCloseMobile,
   newEnquiriesCount = 0,
-  onQuickAddProduct,
   onLogout,
   companyLogo,
 }) {
+  const isChildActive = (item) =>
+    Boolean(item.children?.some((c) => c.id === activeTab));
+
+  const [openGroups, setOpenGroups] = useState({ 'applications-group': true });
+
+  useEffect(() => {
+    NAV_ITEMS.forEach((item) => {
+      if (item.children && isChildActive(item)) {
+        setOpenGroups((prev) => ({ ...prev, [item.id]: true }));
+      }
+    });
+  }, [activeTab]);
+
+  const toggleGroup = (groupId) => {
+    setOpenGroups((prev) => ({ ...prev, [groupId]: !prev[groupId] }));
+  };
+
   return (
     <>
       {/* Mobile Backdrop */}
@@ -48,11 +95,10 @@ export default function Sidebar({
       )}
 
       <aside
-        className={`admin-sidebar fixed lg:sticky top-0 left-0 z-50 h-screen lg:h-[calc(100vh-1.7rem)] shrink-0 ${
-          collapsed ? 'w-[84px]' : 'w-[258px]'
-        } ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
+        className={`admin-sidebar fixed lg:relative top-0 left-0 z-50 h-screen lg:h-[calc(100vh-0.9rem)] shrink-0 ${collapsed ? 'w-[84px]' : 'w-[252px]'
+          } ${mobileOpen ? 'translate-x-0' : '-translate-x-full lg:translate-x-0'}`}
       >
-        {/* Floating Desktop Collapse Toggle (Matches Reference Image) */}
+        {/* Floating Desktop Collapse Toggle */}
         <button
           type="button"
           onClick={onToggleCollapse}
@@ -66,7 +112,10 @@ export default function Sidebar({
         {/* Top Brand + Nav Links */}
         <div className="p-4 flex flex-col gap-5 overflow-y-auto flex-1">
           {/* Brand Logo */}
-          <div className={`flex items-center justify-between px-1.5 pt-1 ${collapsed ? 'justify-center' : ''}`}>
+          <div
+            className={`flex items-center justify-between px-1.5 pt-1 ${collapsed ? 'justify-center' : ''
+              }`}
+          >
             <button
               type="button"
               onClick={() => {
@@ -75,19 +124,19 @@ export default function Sidebar({
               }}
               className="flex items-center gap-3 text-left cursor-pointer"
             >
-              <div className="w-10 h-10 rounded-full bg-white text-[#14532D] flex items-center justify-center shadow-md shrink-0 overflow-hidden">
-                {companyLogo ? (
-                  <img src={companyLogo} alt="Design Irrigation" className="w-full h-full object-cover" />
-                ) : (
-                  <Droplets className="w-5 h-5 fill-[#22A447] text-[#14532D]" />
-                )}
+              <div className="w-10 h-10 rounded-full bg-white text-[#123C46] flex items-center justify-center shadow-md shrink-0 overflow-hidden">
+                <img
+                  src={companyLogo || '/di-logo.png'}
+                  alt="Design Irrigation"
+                  className="w-full h-full object-contain"
+                />
               </div>
               {!collapsed && (
                 <div className="leading-tight">
                   <span className="block text-[15px] font-bold tracking-tight text-white">
                     Design Irrigation
                   </span>
-                  <span className="block text-[11px] font-medium text-emerald-200/75">
+                  <span className="block text-[11px] font-medium text-[#8BCBC1]">
                     Admin Console
                   </span>
                 </div>
@@ -108,6 +157,70 @@ export default function Sidebar({
           <nav className="flex flex-col gap-1.5 mt-1" aria-label="Main navigation">
             {NAV_ITEMS.map((item) => {
               const Icon = item.icon;
+
+              if (item.children) {
+                const groupActive = isChildActive(item);
+                const isOpen = Boolean(openGroups[item.id]);
+
+                return (
+                  <div key={item.id} className="space-y-1">
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (collapsed) {
+                          onSelectTab(item.children[0].id);
+                          onCloseMobile();
+                        } else {
+                          toggleGroup(item.id);
+                        }
+                      }}
+                      title={collapsed ? item.label : undefined}
+                      className={`admin-nav-item ${groupActive ? 'admin-nav-item--active' : ''} ${collapsed ? 'justify-center px-2' : ''
+                        }`}
+                    >
+                      <Icon className="admin-nav-icon w-[18px] h-[18px] shrink-0" />
+                      {!collapsed && (
+                        <>
+                          <span className="flex-1 truncate">{item.label}</span>
+                          <ChevronDown
+                            className={`w-4 h-4 text-white/70 transition-transform duration-200 ${isOpen ? 'rotate-180' : ''
+                              }`}
+                          />
+                        </>
+                      )}
+                    </button>
+
+                    {!collapsed && isOpen && (
+                      <div className="ml-5 pl-3 border-l border-white/15 flex flex-col gap-1">
+                        {item.children.map((sub) => {
+                          const subActive = activeTab === sub.id;
+                          return (
+                            <button
+                              key={sub.id}
+                              type="button"
+                              onClick={() => {
+                                onSelectTab(sub.id);
+                                onCloseMobile();
+                              }}
+                              className={`w-full text-left px-3 py-2 rounded-lg text-[12.5px] transition-all cursor-pointer flex items-center gap-2 ${subActive
+                                ? 'bg-white/15 text-[#E8F5F1] font-semibold'
+                                : 'text-white/70 hover:text-white hover:bg-white/8'
+                                }`}
+                            >
+                              <span
+                                className={`w-1.5 h-1.5 rounded-full shrink-0 ${subActive ? 'bg-[#B69A62]' : 'bg-white/35'
+                                  }`}
+                              />
+                              <span className="truncate">{sub.label}</span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    )}
+                  </div>
+                );
+              }
+
               const isActive = activeTab === item.id;
               return (
                 <button
@@ -118,19 +231,18 @@ export default function Sidebar({
                     onCloseMobile();
                   }}
                   title={collapsed ? item.label : undefined}
-                  className={`admin-nav-item ${isActive ? 'admin-nav-item--active' : ''} ${
-                    collapsed ? 'justify-center px-2' : ''
-                  }`}
+                  className={`admin-nav-item ${isActive ? 'admin-nav-item--active' : ''} ${collapsed ? 'justify-center px-2' : ''
+                    }`}
                 >
                   <Icon className="admin-nav-icon w-[18px] h-[18px] shrink-0" />
                   {!collapsed && <span className="flex-1 truncate">{item.label}</span>}
                   {!collapsed && item.id === 'enquiries' && newEnquiriesCount > 0 && (
-                    <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#B5E951] text-[#0E3A20]">
+                    <span className="px-2 py-0.5 text-[11px] font-bold rounded-full bg-[#B69A62] text-white">
                       {newEnquiriesCount}
                     </span>
                   )}
                   {collapsed && item.id === 'enquiries' && newEnquiriesCount > 0 && (
-                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B5E951]" />
+                    <span className="absolute top-2 right-2 w-2 h-2 rounded-full bg-[#B69A62]" />
                   )}
                 </button>
               );
@@ -138,54 +250,14 @@ export default function Sidebar({
           </nav>
         </div>
 
-        {/* Bottom Visual Field Card + Logout (Matches Reference Image) */}
+        {/* Bottom Logout */}
         <div className="p-4 pt-2 space-y-3">
-          {!collapsed ? (
-            <div className="admin-sidebar-promo p-3">
-              {/* Scenic SVG Irrigation Illustration */}
-              <div className="rounded-xl overflow-hidden mb-2.5 h-24 relative bg-gradient-to-b from-emerald-200/90 via-emerald-400/70 to-[#14532D]">
-                <svg viewBox="0 0 220 100" className="w-full h-full object-cover">
-                  <rect width="220" height="100" fill="#d9f99d" opacity="0.25" />
-                  <circle cx="176" cy="24" r="14" fill="#fef08a" opacity="0.95" />
-                  <path d="M0 72 Q55 44 115 62 T220 52 L220 100 L0 100 Z" fill="#22A447" opacity="0.85" />
-                  <path d="M0 82 Q70 58 145 78 T220 68 L220 100 L0 100 Z" fill="#14532D" />
-                  <circle cx="62" cy="64" r="2.2" fill="#ecfccb" />
-                  <circle cx="96" cy="70" r="2.2" fill="#ecfccb" />
-                  <circle cx="132" cy="67" r="2.2" fill="#ecfccb" />
-                  <path d="M62 64 Q62 48 52 44 M62 64 Q62 48 72 44" stroke="#ffffff" strokeWidth="1.5" fill="none" opacity="0.7" />
-                  <path d="M132 67 Q132 50 122 46 M132 67 Q132 50 142 46" stroke="#ffffff" strokeWidth="1.5" fill="none" opacity="0.7" />
-                </svg>
-                <div className="absolute top-2 left-2.5 px-2 py-0.5 rounded-full bg-[#0E3A20]/70 text-[10px] font-semibold text-emerald-100 backdrop-blur-xs">
-                  Field Catalog
-                </div>
-              </div>
-              <button
-                type="button"
-                onClick={onQuickAddProduct}
-                className="admin-sidebar-promo-btn"
-              >
-                <Plus className="w-4 h-4" />
-                Add Product
-              </button>
-            </div>
-          ) : (
-            <button
-              type="button"
-              onClick={onQuickAddProduct}
-              title="Quick Add Product"
-              className="w-full py-2.5 rounded-xl bg-white/15 hover:bg-[#22A447] text-white flex items-center justify-center transition-colors cursor-pointer"
-            >
-              <Plus className="w-5 h-5" />
-            </button>
-          )}
-
           <button
             type="button"
             onClick={onLogout}
             title={collapsed ? 'Logout' : undefined}
-            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase text-emerald-100/80 hover:text-white hover:bg-white/10 transition-colors cursor-pointer ${
-              collapsed ? 'justify-center' : ''
-            }`}
+            className={`w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-bold tracking-wider uppercase text-[#8BCBC1] hover:text-white hover:bg-white/10 transition-colors cursor-pointer ${collapsed ? 'justify-center' : ''
+              }`}
           >
             <LogOut className="w-4 h-4 shrink-0" />
             {!collapsed && <span>Logout</span>}

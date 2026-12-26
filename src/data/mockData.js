@@ -29,7 +29,7 @@ const svgDataUrl = (bg1, bg2, accent, label, iconType = 'drip') => {
 export const INITIAL_SETTINGS = {
   companyName: 'Design Irrigation Systems Pvt. Ltd.',
   tagline: 'Precision Water Solutions for Sustainable Agriculture & Landscapes',
-  logoUrl: svgDataUrl('#14532D', '#0E3A20', '#B5E951', 'DESIGN IRRIGATION', 'drip'),
+  logoUrl: '/di-logo.png',
   email: 'info@designirrigation.com',
   supportEmail: 'support@designirrigation.com',
   phone: '+91 98422 74510',
@@ -52,7 +52,7 @@ export const INITIAL_CATEGORIES = [
     id: 'cat-1',
     name: 'Drip Irrigation Systems',
     description: 'High-precision inline & online drippers for orchards, row crops, and greenhouses.',
-    image: svgDataUrl('#14532D', '#22A447', '#B5E951', 'DRIP SYSTEMS', 'drip'),
+    image: svgDataUrl('#123C46', '#269A91', '#8BCBC1', 'DRIP SYSTEMS', 'drip'),
     status: 'Active',
     productCount: 14,
     createdAt: '2026-01-14',
@@ -61,7 +61,7 @@ export const INITIAL_CATEGORIES = [
     id: 'cat-2',
     name: 'Sprinkler & Rain Guns',
     description: 'Uniform coverage rotary sprinklers, impact heads, and heavy-duty field rain guns.',
-    image: svgDataUrl('#0E3A20', '#166534', '#86EFAC', 'SPRINKLERS', 'sprinkler'),
+    image: svgDataUrl('#123C46', '#176B70', '#8BCBC1', 'SPRINKLERS', 'sprinkler'),
     status: 'Active',
     productCount: 9,
     createdAt: '2026-02-02',
@@ -70,7 +70,7 @@ export const INITIAL_CATEGORIES = [
     id: 'cat-3',
     name: 'Filtration Units',
     description: 'Hydrocyclone sand separators, automatic screen filters, and disc filtration manifolds.',
-    image: svgDataUrl('#1E3A2F', '#14532D', '#4ADE80', 'FILTRATION', 'filter'),
+    image: svgDataUrl('#176B70', '#123C46', '#8BCBC1', 'FILTRATION', 'filter'),
     status: 'Active',
     productCount: 8,
     createdAt: '2026-02-19',
@@ -79,7 +79,7 @@ export const INITIAL_CATEGORIES = [
     id: 'cat-4',
     name: 'Smart Controllers & Automation',
     description: 'IoT-enabled Wi-Fi & LoRaWAN irrigation timers, soil moisture sensors, and solenoid valves.',
-    image: svgDataUrl('#14532D', '#15803D', '#B5E951', 'AUTOMATION', 'controller'),
+    image: svgDataUrl('#123C46', '#176B70', '#B69A62', 'AUTOMATION', 'controller'),
     status: 'Active',
     productCount: 6,
     createdAt: '2026-03-08',
@@ -88,7 +88,7 @@ export const INITIAL_CATEGORIES = [
     id: 'cat-5',
     name: 'Valves & Pipe Fittings',
     description: 'Pressure-regulating valves, air release valves, PP compression fittings, and manifolds.',
-    image: svgDataUrl('#0F2D1D', '#22A447', '#A3E635', 'VALVES', 'valve'),
+    image: svgDataUrl('#123C46', '#269A91', '#8BCBC1', 'VALVES', 'valve'),
     status: 'Active',
     productCount: 18,
     createdAt: '2026-03-22',
@@ -97,7 +97,7 @@ export const INITIAL_CATEGORIES = [
     id: 'cat-6',
     name: 'Landscape & Turf Irrigation',
     description: 'Pop-up gear-drive rotors and subsurface drip kits for golf courses, parks, and villas.',
-    image: svgDataUrl('#166534', '#22A447', '#DCFCE7', 'LANDSCAPE', 'landscape'),
+    image: svgDataUrl('#176B70', '#269A91', '#E8F5F1', 'LANDSCAPE', 'landscape'),
     status: 'Inactive',
     productCount: 5,
     createdAt: '2026-04-11',
@@ -111,7 +111,7 @@ export const INITIAL_PRODUCTS = [
     categoryId: 'cat-1',
     categoryName: 'Drip Irrigation Systems',
     status: 'Active',
-    image: svgDataUrl('#14532D', '#22A447', '#B5E951', 'PC DRIPPER 16MM', 'drip'),
+    image: svgDataUrl('#123C46', '#269A91', '#8BCBC1', 'PC DRIPPER 16MM', 'drip'),
     description:
       'Pressure-compensating cylindrical inline dripper designed for undulating terrains and long lateral runs with clog-resistant turbulent flow labyrinth.',
     specs: [
@@ -135,7 +135,7 @@ export const INITIAL_PRODUCTS = [
     categoryId: 'cat-2',
     categoryName: 'Sprinkler & Rain Guns',
     status: 'Active',
-    image: svgDataUrl('#0E3A20', '#15803D', '#A3E635', 'TITANPRO GUN', 'sprinkler'),
+    image: svgDataUrl('#123C46', '#176B70', '#B69A62', 'TITANPRO GUN', 'sprinkler'),
     description:
       'Heavy-duty gear-driven aluminum rain gun engineered for sugarcane, maize, pasturelands, and dust suppression.',
     specs: [
@@ -159,7 +159,7 @@ export const INITIAL_PRODUCTS = [
     categoryId: 'cat-3',
     categoryName: 'Filtration Units',
     status: 'Active',
-    image: svgDataUrl('#14532D', '#1E3A2F', '#4ADE80', 'DISC FILTER 3"', 'filter'),
+    image: svgDataUrl('#123C46', '#176B70', '#8BCBC1', 'DISC FILTER 3"', 'filter'),
     description:
       'High-capacity grooved polypropylene disc filter assembly with automatic backwash compatibility for river and borewell water.',
     specs: [
@@ -183,7 +183,7 @@ export const INITIAL_PRODUCTS = [
     categoryId: 'cat-4',
     categoryName: 'Smart Controllers & Automation',
     status: 'Active',
-    image: svgDataUrl('#0E3A20', '#22A447', '#B5E951', 'SMARTGROW 12Z', 'controller'),
+    image: svgDataUrl('#123C46', '#269A91', '#B69A62', 'SMARTGROW 12Z', 'controller'),
     description:
       'Weather-adaptive 12-station smart irrigation controller with mobile app scheduling, rain-skip automation, and master valve pump start relay.',
     specs: [
@@ -207,7 +207,7 @@ export const INITIAL_PRODUCTS = [
     categoryId: 'cat-5',
     categoryName: 'Valves & Pipe Fittings',
     status: 'Active',
-    image: svgDataUrl('#14532D', '#166534', '#86EFAC', 'AIR VALVE 1"', 'valve'),
+    image: svgDataUrl('#123C46', '#176B70', '#8BCBC1', 'AIR VALVE 1"', 'valve'),
     description:
       'Double-acting kinetic and automatic air release valve protecting HDPE & PVC mainlines from vacuum collapse and air pockets.',
     specs: [
@@ -230,7 +230,7 @@ export const INITIAL_PRODUCTS = [
     categoryId: 'cat-6',
     categoryName: 'Landscape & Turf Irrigation',
     status: 'Inactive',
-    image: svgDataUrl('#166534', '#22A447', '#D9F99D', 'TURFMASTER 4"', 'landscape'),
+    image: svgDataUrl('#176B70', '#269A91', '#E8F5F1', 'TURFMASTER 4"', 'landscape'),
     description:
       'Quiet water-lubricated pop-up rotor sprinkler for sports grounds, lawns, and commercial green belts.',
     specs: [
@@ -256,7 +256,7 @@ export const INITIAL_GALLERY = [
     description: 'Sub-main HDPE header network with dual inline 16mm driplines in Salem district.',
     categoryId: 'cat-1',
     categoryName: 'Drip Irrigation Systems',
-    image: svgDataUrl('#14532D', '#22A447', '#B5E951', 'ORCHARD PROJECT', 'drip'),
+    image: svgDataUrl('#123C46', '#269A91', '#8BCBC1', 'ORCHARD PROJECT', 'drip'),
     uploadedAt: '2026-12-01',
   },
   {
@@ -265,7 +265,7 @@ export const INITIAL_GALLERY = [
     description: 'High-pressure TitanPro rain gun operating at 4.5 bar covering 38m radius.',
     categoryId: 'cat-2',
     categoryName: 'Sprinkler & Rain Guns',
-    image: svgDataUrl('#0E3A20', '#15803D', '#A3E635', 'FIELD RAIN GUN', 'sprinkler'),
+    image: svgDataUrl('#123C46', '#176B70', '#B69A62', 'FIELD RAIN GUN', 'sprinkler'),
     uploadedAt: '2026-11-26',
   },
   {
@@ -274,7 +274,7 @@ export const INITIAL_GALLERY = [
     description: '3-inch HydroClean manifold with motorized backwash controller at Green Valley Estates.',
     categoryId: 'cat-3',
     categoryName: 'Filtration Units',
-    image: svgDataUrl('#1E3A2F', '#14532D', '#4ADE80', 'FILTRATION SKID', 'filter'),
+    image: svgDataUrl('#176B70', '#123C46', '#8BCBC1', 'FILTRATION SKID', 'filter'),
     uploadedAt: '2026-11-20',
   },
   {
@@ -283,7 +283,7 @@ export const INITIAL_GALLERY = [
     description: '12-zone SmartGrow Wi-Fi automation cabinet wired with EC/pH dosing pumps.',
     categoryId: 'cat-4',
     categoryName: 'Smart Controllers & Automation',
-    image: svgDataUrl('#0F2D1D', '#22A447', '#B5E951', 'IOT FERTIGATION', 'controller'),
+    image: svgDataUrl('#123C46', '#269A91', '#B69A62', 'IOT FERTIGATION', 'controller'),
     uploadedAt: '2026-11-14',
   },
   {
@@ -292,7 +292,7 @@ export const INITIAL_GALLERY = [
     description: 'Evening test run of TurfMaster gear rotors across 4 acres of landscaped lawn.',
     categoryId: 'cat-6',
     categoryName: 'Landscape & Turf Irrigation',
-    image: svgDataUrl('#166534', '#22A447', '#DCFCE7', 'CAMPUS LANDSCAPE', 'landscape'),
+    image: svgDataUrl('#176B70', '#269A91', '#E8F5F1', 'CAMPUS LANDSCAPE', 'landscape'),
     uploadedAt: '2026-11-05',
   },
   {
@@ -301,7 +301,7 @@ export const INITIAL_GALLERY = [
     description: 'Heavy-duty manifold assembly featuring DuraSeal air release & pressure relief valves.',
     categoryId: 'cat-5',
     categoryName: 'Valves & Pipe Fittings',
-    image: svgDataUrl('#14532D', '#0E3A20', '#86EFAC', 'VALVE MANIFOLD', 'valve'),
+    image: svgDataUrl('#123C46', '#176B70', '#8BCBC1', 'VALVE MANIFOLD', 'valve'),
     uploadedAt: '2026-10-28',
   },
 ];
@@ -312,7 +312,7 @@ export const INITIAL_VIDEOS = [
     customerName: 'Rajeshwar Naidu',
     company: 'Managing Director, GreenHorizon Agro Farms',
     videoUrl: 'https://www.youtube.com/watch?v=aqz-KE-bpKQ',
-    thumbnail: svgDataUrl('#14532D', '#22A447', '#B5E951', '42% WATER SAVED', 'drip'),
+    thumbnail: svgDataUrl('#123C46', '#269A91', '#B69A62', '42% WATER SAVED', 'drip'),
     description:
       'Switching 65 acres of banana and pomegranate plantation to Design Irrigation PC drip lines reduced our water pumping hours by 42% and boosted uniform fruit sizing.',
     createdAt: '2026-11-29',
@@ -322,7 +322,7 @@ export const INITIAL_VIDEOS = [
     customerName: 'Ananya Deshmukh',
     company: 'Chief Horticulturist, Sahyadri Vineyards',
     videoUrl: 'https://www.youtube.com/watch?v=dQw4w9WgXcQ',
-    thumbnail: svgDataUrl('#0E3A20', '#166534', '#86EFAC', 'SMART AUTOMATION', 'controller'),
+    thumbnail: svgDataUrl('#123C46', '#176B70', '#8BCBC1', 'SMART AUTOMATION', 'controller'),
     description:
       'The SmartGrow 12-Zone Wi-Fi controller lets our agronomists schedule pulse irrigation straight from their phones with automatic rain skip.',
     createdAt: '2026-11-16',
@@ -332,7 +332,7 @@ export const INITIAL_VIDEOS = [
     customerName: 'Vikramjit Gill',
     company: 'Operations Head, Punjab Cotton & Cane Co-op',
     videoUrl: 'https://www.youtube.com/watch?v=ScMzIvxBSi4',
-    thumbnail: svgDataUrl('#1E3A2F', '#22A447', '#A3E635', 'TITANPRO FIELD TEST', 'sprinkler'),
+    thumbnail: svgDataUrl('#176B70', '#269A91', '#B69A62', 'TITANPRO FIELD TEST', 'sprinkler'),
     description:
       'We deployed 18 TitanPro rain guns across our cooperative fields. Even distribution in windy conditions and zero gearbox downtime over two seasons.',
     createdAt: '2026-10-30',

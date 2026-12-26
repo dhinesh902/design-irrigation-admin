@@ -9,7 +9,7 @@ export default function EmptyState({
 }) {
   return (
     <div className="py-14 px-6 text-center flex flex-col items-center justify-center">
-      <div className="w-14 h-14 rounded-2xl bg-emerald-50 border border-emerald-100 text-[#14532D] flex items-center justify-center mb-4">
+      <div className="w-14 h-14 rounded-2xl bg-[#E8F5F1] border border-[#8BCBC1]/50 text-[#123C46] flex items-center justify-center mb-4">
         <Icon className="w-6 h-6" />
       </div>
       <h4 className="text-base font-bold text-slate-900">{title}</h4>

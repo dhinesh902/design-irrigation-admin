@@ -1,342 +1,303 @@
-import React, { useState } from 'react';
-import {
-  Building2,
-  Phone,
-  Share2,
-  Globe,
-  Save,
-  RotateCcw,
-} from 'lucide-react';
-import ImageUpload from '../components/ui/ImageUpload';
+import React, { useState, useEffect, useCallback } from 'react';
+import { Save, UserCheck, RefreshCw, Loader2 } from 'lucide-react';
+import StatusBadge from '../components/ui/StatusBadge';
 import { useToast } from '../components/ui/ToastProvider';
+import { apiService } from '../api/api_service';
 
-export default function SettingsPage({ settings, onSaveSettings }) {
+const EMPTY_PROFILE = {
+  id: '',
+  name: '',
+  email: '',
+  role: 'admin',
+  address: '',
+  city: '',
+  state: '',
+  country: '',
+  pincode: '',
+  status: 'active',
+  createdat: '',
+  updatedat: '',
+};
+
+export default function SettingsPage() {
   const { addToast } = useToast();
-  const [form, setForm] = useState(settings);
-  const [errors, setErrors] = useState({});
 
-  const updateField = (key, val) => {
-    setForm((prev) => ({ ...prev, [key]: val }));
-    if (errors[key]) {
-      setErrors((prev) => ({ ...prev, [key]: '' }));
+  const [profile, setProfile] = useState(EMPTY_PROFILE);
+  const [profileLoading, setProfileLoading] = useState(true);
+  const [profileSaving, setProfileSaving] = useState(false);
+  const [profileErrors, setProfileErrors] = useState({});
+  const [profileErrorMsg, setProfileErrorMsg] = useState('');
+
+  const fetchProfile = useCallback(async () => {
+    setProfileLoading(true);
+    setProfileErrorMsg('');
+    try {
+      const res = await apiService.getProfile();
+      if (res?.data) {
+        setProfile({
+          ...EMPTY_PROFILE,
+          ...res.data,
+          status: (res.data.status || 'active').toLowerCase(),
+        });
+      }
+    } catch (err) {
+      setProfileErrorMsg(err?.message || 'Unable to load admin profile from server.');
+    } finally {
+      setProfileLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    fetchProfile();
+  }, [fetchProfile]);
+
+  const updateProfileField = (key, val) => {
+    setProfile((prev) => ({ ...prev, [key]: val }));
+    if (profileErrors[key]) {
+      setProfileErrors((prev) => ({ ...prev, [key]: '' }));
     }
   };
 
-  const validate = () => {
-    const nextErrors = {};
-    if (!form.companyName.trim()) nextErrors.companyName = 'Company name is required';
-    if (!form.email.trim() || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(form.email)) {
-      nextErrors.email = 'Enter a valid primary email address';
-    }
-    if (!form.phone.trim()) nextErrors.phone = 'Primary phone number is required';
-    if (!form.address.trim()) nextErrors.address = 'Business address is required';
-    if (!form.seoTitle.trim()) nextErrors.seoTitle = 'SEO Meta Title is required';
-    setErrors(nextErrors);
-    return Object.keys(nextErrors).length === 0;
+  const validateProfile = () => {
+    const next = {};
+    if (!profile.name.trim()) next.name = 'Name is required';
+    if (!profile.address.trim()) next.address = 'Address is required';
+    if (!profile.city.trim()) next.city = 'City is required';
+    if (!profile.state.trim()) next.state = 'State is required';
+    if (!profile.country.trim()) next.country = 'Country is required';
+    if (!profile.pincode.trim()) next.pincode = 'Pincode is required';
+    setProfileErrors(next);
+    return Object.keys(next).length === 0;
   };
 
-  const handleSubmit = (e) => {
+  const handleProfileSave = async (e) => {
     e.preventDefault();
-    if (!validate()) {
+    if (!validateProfile()) {
       addToast({
         type: 'error',
         title: 'Validation Error',
-        message: 'Please fix the highlighted fields before saving settings.',
+        message: 'Please fill in all required profile fields.',
       });
       return;
     }
-    onSaveSettings(form);
-    addToast({
-      type: 'success',
-      title: 'Settings Saved',
-      message: 'Company information, contact details, and SEO settings have been updated.',
-    });
-  };
 
-  const handleReset = () => {
-    setForm(settings);
-    setErrors({});
-    addToast({
-      type: 'info',
-      title: 'Changes Discarded',
-      message: 'Form values reverted to last saved settings.',
-    });
+    setProfileSaving(true);
+    try {
+      const payload = {
+        name: profile.name.trim(),
+        address: profile.address.trim(),
+        city: profile.city.trim(),
+        state: profile.state.trim(),
+        country: profile.country.trim(),
+        pincode: profile.pincode.trim(),
+        status: profile.status || 'active',
+      };
+      const res = await apiService.updateProfile(payload);
+      if (res?.data) {
+        setProfile((prev) => ({ ...prev, ...res.data }));
+      }
+      addToast({
+        type: 'success',
+        title: 'Profile Updated',
+        message: res?.message || 'Administrator profile updated successfully.',
+      });
+    } catch (err) {
+      addToast({
+        type: 'error',
+        title: 'Profile Update Failed',
+        message: err?.message || 'Could not update administrator profile.',
+      });
+    } finally {
+      setProfileSaving(false);
+    }
   };
 
   return (
-    <form onSubmit={handleSubmit} className="space-y-6">
+    <div className="space-y-6">
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h1 className="text-2xl font-extrabold text-slate-900">Settings</h1>
           <p className="text-sm text-slate-500 mt-0.5">
-            Configure Design Irrigation company profile, contact details, social links, and SEO.
+            View and update your administrator profile details.
           </p>
         </div>
 
-        <div className="flex items-center gap-2.5">
-          <button type="button" onClick={handleReset} className="admin-btn admin-btn-outline">
-            <RotateCcw className="w-4 h-4" />
-            Reset
-          </button>
-          <button type="submit" className="admin-btn admin-btn-primary">
-            <Save className="w-4 h-4" />
-            Save All Settings
-          </button>
-        </div>
+        <button
+          type="button"
+          onClick={fetchProfile}
+          disabled={profileLoading}
+          className="admin-btn admin-btn-outline self-start sm:self-auto"
+        >
+          <RefreshCw className={`w-4 h-4 ${profileLoading ? 'animate-spin' : ''}`} />
+          Refresh Profile
+        </button>
       </div>
 
-      <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-        {/* Left Column: Company Info & Logo */}
-        <div className="lg:col-span-7 space-y-6">
-          {/* Company Information */}
-          <div className="admin-card p-6 space-y-5">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-xl bg-emerald-50 text-[#14532D] flex items-center justify-center">
-                <Building2 className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900">Company Information</h2>
-                <p className="text-xs text-slate-500">Brand identity displayed across the website</p>
-              </div>
+      {/* Administrator Profile Card */}
+      <form onSubmit={handleProfileSave} className="admin-card p-6 space-y-6 max-w-4xl">
+        <div className="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-100">
+          <div className="flex items-center gap-3">
+            <div className="w-10 h-10 rounded-xl bg-[#E8F5F1] text-[#123C46] flex items-center justify-center">
+              <UserCheck className="w-5 h-5" />
             </div>
+            <div>
+              <div className="flex items-center gap-2">
+                <h2 className="text-base font-bold text-slate-900">Administrator Profile</h2>
+                {profile.role && (
+                  <span className="px-2 py-0.5 rounded-full bg-[#E8F5F1] text-[#123C46] text-[10px] font-bold uppercase">
+                    {profile.role}
+                  </span>
+                )}
+                {profile.status && <StatusBadge status={profile.status} />}
+              </div>
+              <p className="text-xs text-slate-500 mt-0.5">
+                {profile.email || 'admin@designirrigation.com'}
+              </p>
+            </div>
+          </div>
 
-            <div className="space-y-4">
+          {profile.updatedat && (
+            <span className="text-[11px] text-slate-400">
+              Last updated: {String(profile.updatedat).slice(0, 10)}
+            </span>
+          )}
+        </div>
+
+        {profileErrorMsg && (
+          <div className="rounded-xl bg-amber-50 border border-amber-200 px-4 py-2.5 text-xs text-amber-900">
+            {profileErrorMsg}
+          </div>
+        )}
+
+        {profileLoading ? (
+          <div className="grid grid-cols-1 sm:grid-cols-2 gap-4 animate-pulse">
+            {Array.from({ length: 8 }).map((_, i) => (
+              <div key={i} className="h-14 rounded-xl bg-slate-100" />
+            ))}
+          </div>
+        ) : (
+          <>
+            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
               <div>
-                <label className="admin-label">Company Name *</label>
+                <label className="admin-label">Name *</label>
                 <input
                   type="text"
-                  value={form.companyName}
-                  onChange={(e) => updateField('companyName', e.target.value)}
-                  className={`admin-input ${errors.companyName ? 'admin-input--error' : ''}`}
-                  placeholder="Design Irrigation Systems Pvt. Ltd."
+                  value={profile.name}
+                  onChange={(e) => updateProfileField('name', e.target.value)}
+                  className={`admin-input ${profileErrors.name ? 'admin-input--error' : ''}`}
+                  placeholder="Admin User"
                 />
-                {errors.companyName && (
-                  <p className="text-xs text-red-600 mt-1">{errors.companyName}</p>
+                {profileErrors.name && (
+                  <p className="text-xs text-red-600 mt-1">{profileErrors.name}</p>
                 )}
               </div>
 
               <div>
-                <label className="admin-label">Company Tagline</label>
+                <label className="admin-label">Status</label>
+                <select
+                  value={profile.status}
+                  onChange={(e) => updateProfileField('status', e.target.value)}
+                  className="admin-select"
+                >
+                  <option value="active">Active</option>
+                  <option value="inactive">Inactive</option>
+                </select>
+              </div>
+
+              <div className="sm:col-span-2">
+                <label className="admin-label">Address *</label>
                 <input
                   type="text"
-                  value={form.tagline}
-                  onChange={(e) => updateField('tagline', e.target.value)}
-                  className="admin-input"
-                  placeholder="Precision Water Solutions..."
+                  value={profile.address}
+                  onChange={(e) => updateProfileField('address', e.target.value)}
+                  className={`admin-input ${profileErrors.address ? 'admin-input--error' : ''}`}
+                  placeholder="456 Green Park"
                 />
-              </div>
-
-              <ImageUpload
-                label="Company Logo"
-                value={form.logoUrl}
-                onChange={(val) => updateField('logoUrl', val)}
-                hint="Recommended: Square PNG or SVG with transparent background"
-              />
-            </div>
-          </div>
-
-          {/* Contact Details */}
-          <div className="admin-card p-6 space-y-5">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-xl bg-green-50 text-[#22A447] flex items-center justify-center">
-                <Phone className="w-5 h-5" />
-              </div>
-              <div>
-                <h2 className="text-base font-bold text-slate-900">Contact Details & Address</h2>
-                <p className="text-xs text-slate-500">Public inquiry channels and office location</p>
-              </div>
-            </div>
-
-            <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-              <div>
-                <label className="admin-label">Primary Email *</label>
-                <input
-                  type="email"
-                  value={form.email}
-                  onChange={(e) => updateField('email', e.target.value)}
-                  className={`admin-input ${errors.email ? 'admin-input--error' : ''}`}
-                />
-                {errors.email && <p className="text-xs text-red-600 mt-1">{errors.email}</p>}
+                {profileErrors.address && (
+                  <p className="text-xs text-red-600 mt-1">{profileErrors.address}</p>
+                )}
               </div>
 
               <div>
-                <label className="admin-label">Support Email</label>
-                <input
-                  type="email"
-                  value={form.supportEmail}
-                  onChange={(e) => updateField('supportEmail', e.target.value)}
-                  className="admin-input"
-                />
-              </div>
-
-              <div>
-                <label className="admin-label">Primary Phone Number *</label>
+                <label className="admin-label">City *</label>
                 <input
                   type="text"
-                  value={form.phone}
-                  onChange={(e) => updateField('phone', e.target.value)}
-                  className={`admin-input ${errors.phone ? 'admin-input--error' : ''}`}
+                  value={profile.city}
+                  onChange={(e) => updateProfileField('city', e.target.value)}
+                  className={`admin-input ${profileErrors.city ? 'admin-input--error' : ''}`}
+                  placeholder="Chennai"
                 />
-                {errors.phone && <p className="text-xs text-red-600 mt-1">{errors.phone}</p>}
+                {profileErrors.city && (
+                  <p className="text-xs text-red-600 mt-1">{profileErrors.city}</p>
+                )}
               </div>
 
               <div>
-                <label className="admin-label">Alternate / Landline Phone</label>
+                <label className="admin-label">State *</label>
                 <input
                   type="text"
-                  value={form.alternatePhone}
-                  onChange={(e) => updateField('alternatePhone', e.target.value)}
-                  className="admin-input"
+                  value={profile.state}
+                  onChange={(e) => updateProfileField('state', e.target.value)}
+                  className={`admin-input ${profileErrors.state ? 'admin-input--error' : ''}`}
+                  placeholder="Tamil Nadu"
                 />
+                {profileErrors.state && (
+                  <p className="text-xs text-red-600 mt-1">{profileErrors.state}</p>
+                )}
               </div>
-            </div>
 
-            <div>
-              <label className="admin-label">Business Address *</label>
-              <textarea
-                rows={2}
-                value={form.address}
-                onChange={(e) => updateField('address', e.target.value)}
-                className={`admin-textarea ${errors.address ? 'admin-input--error' : ''}`}
-              />
-              {errors.address && <p className="text-xs text-red-600 mt-1">{errors.address}</p>}
-            </div>
-
-            <div>
-              <label className="admin-label">Working Hours</label>
-              <input
-                type="text"
-                value={form.workingHours}
-                onChange={(e) => updateField('workingHours', e.target.value)}
-                className="admin-input"
-              />
-            </div>
-          </div>
-        </div>
-
-        {/* Right Column: Social Links & SEO Settings */}
-        <div className="lg:col-span-5 space-y-6">
-          {/* Social Media Links */}
-          <div className="admin-card p-6 space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-xl bg-lime-50 text-lime-700 flex items-center justify-center">
-                <Share2 className="w-5 h-5" />
-              </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Social Media Links</h2>
-                <p className="text-xs text-slate-500">Official social handles linked in footer</p>
+                <label className="admin-label">Country *</label>
+                <input
+                  type="text"
+                  value={profile.country}
+                  onChange={(e) => updateProfileField('country', e.target.value)}
+                  className={`admin-input ${profileErrors.country ? 'admin-input--error' : ''}`}
+                  placeholder="India"
+                />
+                {profileErrors.country && (
+                  <p className="text-xs text-red-600 mt-1">{profileErrors.country}</p>
+                )}
               </div>
-            </div>
 
-            <div>
-              <label className="admin-label">Facebook URL</label>
-              <input
-                type="url"
-                value={form.facebook}
-                onChange={(e) => updateField('facebook', e.target.value)}
-                className="admin-input"
-                placeholder="https://facebook.com/..."
-              />
-            </div>
-            <div>
-              <label className="admin-label">Instagram URL</label>
-              <input
-                type="url"
-                value={form.instagram}
-                onChange={(e) => updateField('instagram', e.target.value)}
-                className="admin-input"
-                placeholder="https://instagram.com/..."
-              />
-            </div>
-            <div>
-              <label className="admin-label">LinkedIn URL</label>
-              <input
-                type="url"
-                value={form.linkedin}
-                onChange={(e) => updateField('linkedin', e.target.value)}
-                className="admin-input"
-                placeholder="https://linkedin.com/company/..."
-              />
-            </div>
-            <div>
-              <label className="admin-label">YouTube Channel URL</label>
-              <input
-                type="url"
-                value={form.youtube}
-                onChange={(e) => updateField('youtube', e.target.value)}
-                className="admin-input"
-                placeholder="https://youtube.com/@..."
-              />
-            </div>
-          </div>
-
-          {/* Website SEO Settings */}
-          <div className="admin-card p-6 space-y-4">
-            <div className="flex items-center gap-2.5 pb-3 border-b border-slate-100">
-              <div className="w-9 h-9 rounded-xl bg-teal-50 text-teal-700 flex items-center justify-center">
-                <Globe className="w-5 h-5" />
-              </div>
               <div>
-                <h2 className="text-base font-bold text-slate-900">Website SEO Settings</h2>
-                <p className="text-xs text-slate-500">Global search engine metadata</p>
+                <label className="admin-label">Pincode *</label>
+                <input
+                  type="text"
+                  value={profile.pincode}
+                  onChange={(e) => updateProfileField('pincode', e.target.value)}
+                  className={`admin-input ${profileErrors.pincode ? 'admin-input--error' : ''}`}
+                  placeholder="600001"
+                />
+                {profileErrors.pincode && (
+                  <p className="text-xs text-red-600 mt-1">{profileErrors.pincode}</p>
+                )}
               </div>
             </div>
 
-            <div>
-              <label className="admin-label">Meta Title *</label>
-              <input
-                type="text"
-                value={form.seoTitle}
-                onChange={(e) => updateField('seoTitle', e.target.value)}
-                className={`admin-input ${errors.seoTitle ? 'admin-input--error' : ''}`}
-              />
-              {errors.seoTitle && <p className="text-xs text-red-600 mt-1">{errors.seoTitle}</p>}
-              <p className="text-[11px] text-slate-400 mt-1">
-                {form.seoTitle.length} / 70 characters recommended
-              </p>
+            <div className="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+              <button
+                type="submit"
+                disabled={profileSaving}
+                className="admin-btn admin-btn-primary"
+              >
+                {profileSaving ? (
+                  <>
+                    <Loader2 className="w-4 h-4 animate-spin" />
+                    Updating Profile...
+                  </>
+                ) : (
+                  <>
+                    <Save className="w-4 h-4" />
+                    Update Profile
+                  </>
+                )}
+              </button>
             </div>
-
-            <div>
-              <label className="admin-label">Meta Description</label>
-              <textarea
-                rows={3}
-                value={form.seoDescription}
-                onChange={(e) => updateField('seoDescription', e.target.value)}
-                className="admin-textarea"
-              />
-              <p className="text-[11px] text-slate-400 mt-1">
-                {form.seoDescription.length} / 160 characters recommended
-              </p>
-            </div>
-
-            <div>
-              <label className="admin-label">Meta Keywords</label>
-              <textarea
-                rows={2}
-                value={form.seoKeywords}
-                onChange={(e) => updateField('seoKeywords', e.target.value)}
-                className="admin-textarea"
-                placeholder="Comma-separated keywords"
-              />
-            </div>
-
-            {/* Live Search Preview Snippet */}
-            <div className="p-3.5 rounded-xl bg-slate-50 border border-slate-200/80">
-              <span className="text-[10px] font-bold uppercase tracking-wider text-slate-400">
-                Google Search Preview
-              </span>
-              <p className="text-sm font-semibold text-blue-700 mt-1 line-clamp-1">
-                {form.seoTitle || 'Design Irrigation'}
-              </p>
-              <p className="text-[11px] text-[#14532D]">https://www.designirrigation.com</p>
-              <p className="text-xs text-slate-600 mt-1 line-clamp-2">
-                {form.seoDescription}
-              </p>
-            </div>
-          </div>
-        </div>
-      </div>
-    </form>
+          </>
+        )}
+      </form>
+    </div>
   );
 }

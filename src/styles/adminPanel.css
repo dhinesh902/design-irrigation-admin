@@ -1,40 +1,41 @@
 /* ==========================================================================
    Design Irrigation — Global Admin Panel Stylesheet
-   Inspired by modern agricultural SaaS dashboards:
-   - Deep Forest Green sidebar & featured panels (#14532D / #0F3920)
-   - Fresh Green & Lime accents (#22A447 / #B5E951)
-   - Clean Light Gray canvas (#F8FAFC) with crisp rounded white cards
+   Palette:
+   - Deep Ocean Teal (#123C46) & Rich Teal (#176B70)
+   - Aqua Teal (#269A91), Soft Mint (#8BCBC1) & Warm Gold (#B69A62)
+   - Mint Mist Canvas (#E8F5F1) with crisp white rounded cards
    ========================================================================== */
 
 :root {
   /* Brand Colors */
-  --di-primary: #14532d;
-  --di-primary-deep: #0e3a20;
-  --di-primary-hover: #166534;
-  --di-secondary: #22a447;
-  --di-secondary-hover: #1b8a3b;
-  --di-accent-lime: #b5e951;
-  --di-accent-lime-soft: rgba(181, 233, 81, 0.16);
+  --di-primary: #123c46;
+  --di-primary-deep: #123c46;
+  --di-primary-hover: #176b70;
+  --di-secondary: #269a91;
+  --di-secondary-hover: #176b70;
+  --di-accent-gold: #b69a62;
+  --di-accent-mint: #8bcbc1;
+  --di-accent-gold-soft: rgba(182, 154, 98, 0.18);
 
   /* Surfaces & Canvas */
-  --di-bg: #f8fafc;
+  --di-bg: #e8f5f1;
   --di-surface: #ffffff;
-  --di-surface-muted: #f1f5f9;
-  --di-border: #e2e8f0;
-  --di-border-soft: #eef2f6;
+  --di-surface-muted: #e8f5f1;
+  --di-border: #cde4de;
+  --di-border-soft: #dceee9;
 
   /* Text */
-  --di-text-primary: #0f172a;
-  --di-text-secondary: #475569;
-  --di-text-muted: #94a3b8;
+  --di-text-primary: #123c46;
+  --di-text-secondary: #3e646c;
+  --di-text-muted: #78999f;
 
   /* Status */
-  --di-success-bg: #ecfdf5;
-  --di-success-text: #15803d;
-  --di-warning-bg: #fffbeb;
-  --di-warning-text: #b45309;
-  --di-info-bg: #eff6ff;
-  --di-info-text: #1d4ed8;
+  --di-success-bg: #e8f5f1;
+  --di-success-text: #176b70;
+  --di-warning-bg: #fbf6ec;
+  --di-warning-text: #967a44;
+  --di-info-bg: #e6f3f2;
+  --di-info-text: #123c46;
   --di-danger-bg: #fef2f2;
   --di-danger-text: #dc2626;
 
@@ -43,10 +44,10 @@
   --di-radius-sidebar: 1.5rem;
   --di-radius-control: 0.75rem;
   --di-radius-pill: 9999px;
-  --di-shadow-card: 0 2px 16px -2px rgba(15, 23, 42, 0.05), 0 1px 3px rgba(15, 23, 42, 0.03);
-  --di-shadow-hover: 0 10px 28px -6px rgba(20, 83, 45, 0.12), 0 4px 10px -2px rgba(15, 23, 42, 0.04);
-  --di-shadow-sidebar: 0 18px 40px -12px rgba(14, 58, 32, 0.35);
-  --di-shadow-modal: 0 24px 60px -12px rgba(15, 23, 42, 0.25);
+  --di-shadow-card: 0 2px 16px -2px rgba(18, 60, 70, 0.06), 0 1px 3px rgba(18, 60, 70, 0.04);
+  --di-shadow-hover: 0 10px 28px -6px rgba(18, 60, 70, 0.14), 0 4px 10px -2px rgba(18, 60, 70, 0.05);
+  --di-shadow-sidebar: 0 18px 40px -12px rgba(18, 60, 70, 0.36);
+  --di-shadow-modal: 0 24px 60px -12px rgba(18, 60, 70, 0.28);
 
   /* Typography */
   --di-font-sans: 'Plus Jakarta Sans', 'Inter', system-ui, -apple-system, sans-serif;
@@ -76,10 +77,12 @@
 }
 
 /* ==========================================================================
-   Layout Shell
+   Layout Shell (Fixed viewport height — only outlet content scrolls)
    ========================================================================== */
+@layer components {
 .admin-shell {
-  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
   background-color: var(--di-bg);
   display: flex;
   padding: 0;
@@ -87,8 +90,8 @@
 
 @media (min-width: 1024px) {
   .admin-shell {
-    padding: 0.85rem;
-    gap: 1.15rem;
+    padding: 0.45rem;
+    gap: 0.75rem;
   }
 }
 
@@ -96,7 +99,7 @@
    Sidebar (Matches Dark Forest Green Rounded Container from Reference Image)
    ========================================================================== */
 .admin-sidebar {
-  background: linear-gradient(180deg, var(--di-primary-deep) 0%, var(--di-primary) 100%);
+  background: linear-gradient(180deg, #176b70 0%, #123c46 100%);
   color: #ffffff;
   border-radius: 0;
   box-shadow: var(--di-shadow-sidebar);
@@ -110,9 +113,7 @@
 @media (min-width: 1024px) {
   .admin-sidebar {
     border-radius: var(--di-radius-sidebar);
-    height: calc(100vh - 1.7rem);
-    position: sticky;
-    top: 0.85rem;
+    height: calc(100vh - 0.9rem);
   }
 }
 
@@ -137,8 +138,8 @@
 }
 
 .admin-sidebar-collapse-btn:hover {
-  background-color: var(--di-accent-lime);
-  color: var(--di-primary-deep);
+  background-color: var(--di-accent-mint);
+  color: var(--di-primary);
   transform: scale(1.06);
 }
 
@@ -168,12 +169,12 @@
 .admin-nav-item--active {
   color: #ffffff;
   font-weight: 600;
-  background: linear-gradient(90deg, rgba(181, 233, 81, 0.18) 0%, rgba(34, 164, 71, 0.08) 100%);
-  border-color: rgba(181, 233, 81, 0.28);
+  background: linear-gradient(90deg, rgba(139, 203, 193, 0.24) 0%, rgba(182, 154, 98, 0.14) 100%);
+  border-color: rgba(139, 203, 193, 0.38);
 }
 
 .admin-nav-item--active .admin-nav-icon {
-  color: var(--di-accent-lime);
+  color: var(--di-accent-gold);
 }
 
 .admin-nav-item--active::before {
@@ -185,7 +186,7 @@
   width: 4px;
   height: 22px;
   border-radius: 0 4px 4px 0;
-  background-color: var(--di-accent-lime);
+  background-color: var(--di-accent-gold);
 }
 
 /* Bottom Visual Promo Card inside Sidebar */
@@ -193,8 +194,8 @@
   position: relative;
   border-radius: 1.1rem;
   overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.14);
-  background: linear-gradient(160deg, #1b5e35 0%, #0d331c 100%);
+  border: 1px solid rgba(139, 203, 193, 0.22);
+  background: linear-gradient(160deg, #176b70 0%, #123c46 100%);
 }
 
 .admin-sidebar-promo-btn {
@@ -238,7 +239,7 @@
 
 .admin-search-pill:focus-within {
   border-color: var(--di-secondary);
-  box-shadow: 0 0 0 3px rgba(34, 164, 71, 0.12);
+  box-shadow: 0 0 0 3px rgba(38, 154, 145, 0.16);
 }
 
 .admin-icon-circle {
@@ -284,8 +285,8 @@
   width: 26px;
   height: 26px;
   border-radius: var(--di-radius-pill);
-  background-color: var(--di-accent-lime);
-  color: var(--di-primary-deep);
+  background-color: var(--di-accent-mint);
+  color: var(--di-primary);
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -344,7 +345,7 @@
 .admin-btn-primary {
   background-color: var(--di-primary);
   color: #ffffff;
-  box-shadow: 0 4px 12px -2px rgba(20, 83, 45, 0.28);
+  box-shadow: 0 4px 12px -2px rgba(18, 60, 70, 0.28);
 }
 
 .admin-btn-primary:hover:not(:disabled) {
@@ -355,7 +356,7 @@
 .admin-btn-secondary {
   background-color: var(--di-secondary);
   color: #ffffff;
-  box-shadow: 0 4px 12px -2px rgba(34, 164, 71, 0.28);
+  box-shadow: 0 4px 12px -2px rgba(38, 154, 145, 0.28);
 }
 
 .admin-btn-secondary:hover:not(:disabled) {
@@ -412,7 +413,7 @@
 .admin-select:focus,
 .admin-textarea:focus {
   border-color: var(--di-secondary);
-  box-shadow: 0 0 0 3px rgba(34, 164, 71, 0.14);
+  box-shadow: 0 0 0 3px rgba(38, 154, 145, 0.16);
 }
 
 .admin-input--error {
@@ -439,8 +440,8 @@
 }
 
 .admin-table thead th {
-  background-color: #f8fafc;
-  color: var(--di-text-secondary);
+  background-color: #e8f5f1;
+  color: var(--di-primary);
   font-size: 0.75rem;
   font-weight: 700;
   text-transform: uppercase;
@@ -467,7 +468,7 @@
 }
 
 .admin-table tbody tr:hover {
-  background-color: #f8fafc;
+  background-color: rgba(232, 245, 241, 0.55);
 }
 
 .admin-badge {
@@ -556,6 +557,7 @@
   flex-direction: column;
   overflow: hidden;
   animation: diSlideUp 200ms cubic-bezier(0.16, 1, 0.3, 1);
+}
 }
 
 /* Custom sleek scrollbars */

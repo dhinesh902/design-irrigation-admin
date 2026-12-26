@@ -6,10 +6,10 @@ const ToastContext = createContext(null);
 const TOAST_STYLES = {
   success: {
     icon: CheckCircle2,
-    border: 'border-emerald-200',
+    border: 'border-[#8BCBC1]',
     bg: 'bg-white',
-    iconColor: 'text-[#22A447]',
-    bar: 'bg-[#22A447]',
+    iconColor: 'text-[#269A91]',
+    bar: 'bg-[#269A91]',
   },
   error: {
     icon: AlertCircle,

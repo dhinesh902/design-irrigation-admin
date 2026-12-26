@@ -1,16 +1,22 @@
-import React, { useState, useCallback } from 'react';
-import Sidebar, { NAV_ITEMS } from './components/layout/Sidebar';
+import React, { useState, useCallback, useRef, useEffect } from 'react';
+import Sidebar, { getBreadcrumbTrail } from './components/layout/Sidebar';
 import TopNavbar from './components/layout/TopNavbar';
 import Breadcrumb from './components/layout/Breadcrumb';
 import { ToastProvider, useToast } from './components/ui/ToastProvider';
+import { getAuthToken, clearAuthToken } from './api/api_service';
 
 import DashboardPage from './pages/DashboardPage';
 import SettingsPage from './pages/SettingsPage';
 import CategoriesPage from './pages/CategoriesPage';
 import ProductsPage from './pages/ProductsPage';
 import GalleryPage from './pages/GalleryPage';
+import BlogsPage from './pages/BlogsPage';
+import ApplicationsPage from './pages/ApplicationsPage';
+import ApplicationProductsPage from './pages/ApplicationProductsPage';
 import VideosPage from './pages/VideosPage';
+import QuotesPage from './pages/QuotesPage';
 import EnquiriesPage from './pages/EnquiriesPage';
+import LoginPage from './pages/LoginPage';
 
 import {
   INITIAL_SETTINGS,
@@ -50,11 +56,19 @@ const INITIAL_NOTIFICATIONS = [
 
 function AdminPanelShell() {
   const { addToast } = useToast();
+  const outletScrollRef = useRef(null);
 
+  const [isAuthenticated, setIsAuthenticated] = useState(() => Boolean(getAuthToken()));
   const [activeTab, setActiveTab] = useState('dashboard');
   const [sidebarCollapsed, setSidebarCollapsed] = useState(false);
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
   const [globalSearch, setGlobalSearch] = useState('');
+
+  useEffect(() => {
+    if (outletScrollRef.current) {
+      outletScrollRef.current.scrollTop = 0;
+    }
+  }, [activeTab]);
 
   // Central mock data state
   const [settings, setSettings] = useState(INITIAL_SETTINGS);
@@ -144,15 +158,34 @@ function AdminPanelShell() {
     });
   };
 
+  const handleLogin = () => {
+    setIsAuthenticated(true);
+    setActiveTab('dashboard');
+  };
+
   const handleLogout = () => {
+    clearAuthToken();
+    setIsAuthenticated(false);
+    setGlobalSearch('');
+    setMobileMenuOpen(false);
     addToast({
       type: 'info',
-      title: 'Session Active (Demo Mode)',
-      message: 'Signed in as Arjun Verma — Design Irrigation Admin.',
+      title: 'Signed Out',
+      message: 'You have been signed out of Design Irrigation Admin.',
     });
   };
 
-  const currentNav = NAV_ITEMS.find((n) => n.id === activeTab) || NAV_ITEMS[0];
+  if (!isAuthenticated) {
+    return (
+      <LoginPage
+        onLogin={handleLogin}
+        companyName={settings.companyName}
+        companyLogo={settings.logoUrl}
+      />
+    );
+  }
+
+  const breadcrumbItems = getBreadcrumbTrail(activeTab);
   const newEnquiriesCount = enquiries.filter((e) => e.status === 'New').length;
 
   return (
@@ -170,8 +203,8 @@ function AdminPanelShell() {
         companyLogo={settings.logoUrl}
       />
 
-      {/* Main Content Canvas */}
-      <div className="flex-1 min-w-0 flex flex-col px-4 py-3 sm:px-6 lg:px-4 lg:py-1.5">
+      {/* Right Shell: Sticky Header + Scrollable Outlet Page */}
+      <div className="flex-1 min-w-0 h-full flex flex-col overflow-hidden px-2.5 sm:px-3.5 lg:px-1.5 pt-1">
         <TopNavbar
           onOpenMobileMenu={() => setMobileMenuOpen(true)}
           globalSearch={globalSearch}
@@ -188,16 +221,18 @@ function AdminPanelShell() {
           companyName={settings.companyName}
         />
 
-        {/* Breadcrumb */}
-        <div className="mt-3 mb-4">
-          <Breadcrumb
-            items={[{ label: currentNav.label, tab: currentNav.id }]}
-            onNavigate={setActiveTab}
-          />
-        </div>
+        {/* Scrollable Outlet Area Only */}
+        <div ref={outletScrollRef} className="flex-1 overflow-y-auto pt-2.5 pb-5 pr-0.5">
+          {/* Breadcrumb */}
+          <div className="mb-3">
+            <Breadcrumb
+              items={breadcrumbItems}
+              onNavigate={setActiveTab}
+            />
+          </div>
 
-        {/* Active Module */}
-        <main className="flex-1 pb-8">
+          {/* Active Module */}
+          <main className="space-y-5">
           {activeTab === 'dashboard' && (
             <DashboardPage
               categories={categories}
@@ -213,11 +248,8 @@ function AdminPanelShell() {
 
           {activeTab === 'categories' && (
             <CategoriesPage
-              categories={categories}
               products={products}
-              onAddCategory={handleAddCategory}
-              onUpdateCategory={handleUpdateCategory}
-              onDeleteCategory={handleDeleteCategory}
+              onSyncCategories={setCategories}
               globalSearch={globalSearch}
               triggerOpenNew={quickTrigger === 'category'}
               onClearTrigger={clearQuickTrigger}
@@ -226,47 +258,48 @@ function AdminPanelShell() {
 
           {activeTab === 'products' && (
             <ProductsPage
-              products={products}
               categories={categories}
-              onAddProduct={handleAddProduct}
-              onUpdateProduct={handleUpdateProduct}
-              onDeleteProduct={handleDeleteProduct}
+              onSyncProducts={setProducts}
+              onSyncCategories={setCategories}
               globalSearch={globalSearch}
               triggerOpenNew={quickTrigger === 'product'}
               onClearTrigger={clearQuickTrigger}
             />
           )}
 
+          {activeTab === 'applications' && (
+            <ApplicationsPage globalSearch={globalSearch} />
+          )}
+
+          {activeTab === 'application-products' && (
+            <ApplicationProductsPage globalSearch={globalSearch} />
+          )}
+
           {activeTab === 'gallery' && (
             <GalleryPage
-              gallery={gallery}
-              categories={categories}
-              onAddGalleryImages={handleAddGalleryImages}
-              onUpdateGalleryItem={handleUpdateGalleryItem}
-              onDeleteGalleryItem={handleDeleteGalleryItem}
+              onSyncGallery={setGallery}
               globalSearch={globalSearch}
               triggerOpenNew={quickTrigger === 'gallery'}
               onClearTrigger={clearQuickTrigger}
             />
           )}
 
+          {activeTab === 'blogs' && <BlogsPage globalSearch={globalSearch} />}
+
           {activeTab === 'videos' && (
             <VideosPage
-              videos={videos}
-              onAddVideo={handleAddVideo}
-              onUpdateVideo={handleUpdateVideo}
-              onDeleteVideo={handleDeleteVideo}
+              onSyncVideos={setVideos}
               globalSearch={globalSearch}
               triggerOpenNew={quickTrigger === 'video'}
               onClearTrigger={clearQuickTrigger}
             />
           )}
 
+          {activeTab === 'quotes' && <QuotesPage globalSearch={globalSearch} />}
+
           {activeTab === 'enquiries' && (
             <EnquiriesPage
-              enquiries={enquiries}
-              onUpdateEnquiryStatus={handleUpdateEnquiryStatus}
-              onDeleteEnquiry={handleDeleteEnquiry}
+              onSyncEnquiries={setEnquiries}
               globalSearch={globalSearch}
             />
           )}
@@ -274,7 +307,8 @@ function AdminPanelShell() {
           {activeTab === 'settings' && (
             <SettingsPage settings={settings} onSaveSettings={setSettings} />
           )}
-        </main>
+          </main>
+        </div>
       </div>
     </div>
   );
